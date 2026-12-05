@@ -81,10 +81,8 @@ export const Login = () => {
     );
   }
 
-  // Show auth error if any
-  if (authError) {
-    setError(authError);
-  }
+  // Display errors (never call setState during render)
+  const displayError = error || authError || null;
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,9 +115,9 @@ export const Login = () => {
         </CardHeader>
 
         <CardContent className="pb-6">
-          {error && (
+          {displayError && (
             <Alert variant="danger" title="Login failed">
-              {error}
+              {displayError}
             </Alert>
           )}
           <form onSubmit={onSubmit} className="space-y-4">

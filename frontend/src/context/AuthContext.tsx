@@ -50,45 +50,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const session = await getSession();
-        if (session?.user) {
-          try {
-            const profile = await fetchProfile(session.user.id);
-            if (mounted && profile) setUserState(profile);
-          } catch (err) {
-            console.warn("Profile fetch failed:", err);
-            // Profile might not exist yet - that's OK, user is still authenticated
+        try {
+          const session = await getSession();
+          if (session?.user) {
+            try {
+              const profile = await fetchProfile(session.user.id);
+              if (mounted && profile) setUserState(profile);
+              else if (mounted) {
+                // Profile doesn't exist yet - create minimal user
+                setUserState({
+                  id: session.user.id,
+                  email: session.user.email || "",
+                  first_name: session.user.user_metadata?.first_name || "User",
+                  last_name: session.user.user_metadata?.last_name || "",
+                  role: "student",
+                  is_active: true,
+                  email_verified: !!session.user.email_confirmed_at,
+                  created_at: session.user.created_at || new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                });
+              }
+            } catch (err) {
+              console.warn("Profile fetch failed:", err);
+            }
           }
+        } catch (err) {
+          console.error("Session check failed:", err);
+          setAuthError(err instanceof Error ? err.message : "Session check failed");
+        } finally {
+          if (mounted) setIsLoading(false);
+        }
+
+        // Listen for auth changes
+        try {
+          const { data: sub } = onAuthStateChange(async (authUser) => {
+            if (!authUser) {
+              setUserState(null);
+              return;
+            }
+            try {
+              const profile = await fetchProfile(authUser.id);
+              if (mounted && profile) setUserState(profile);
+            } catch (err) {
+              console.warn("Profile fetch on auth change failed:", err);
+            }
+          });
+
+          return () => {
+            mounted = false;
+            sub?.subscription?.unsubscribe?.();
+          };
+        } catch (err) {
+          console.error("Auth state listener failed:", err);
+          mounted = false;
         }
       } catch (err) {
         console.error("Auth init failed:", err);
         setAuthError(err instanceof Error ? err.message : "Auth initialization failed");
-      } finally {
         if (mounted) setIsLoading(false);
-      }
-
-      // Listen for auth changes
-      try {
-        const { data: sub } = onAuthStateChange(async (authUser) => {
-          if (!authUser) {
-            setUserState(null);
-            return;
-          }
-          try {
-            const profile = await fetchProfile(authUser.id);
-            if (mounted && profile) setUserState(profile);
-          } catch (err) {
-            console.warn("Profile fetch on auth change failed:", err);
-          }
-        });
-
-        return () => {
-          mounted = false;
-          sub?.subscription?.unsubscribe?.();
-        };
-      } catch (err) {
-        console.error("Auth state listener failed:", err);
-        mounted = false;
       }
     };
 
@@ -101,42 +120,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(true);
 
       try {
-        if (!supabase) {
-          throw new Error(
+        if (!supabase || !isSupabaseConfigured) {
+          setAuthError(
             "Supabase is not configured. Check environment variables."
           );
+          setIsLoading(false);
+          return;
         }
 
-        const data = await signIn(credentials.email, credentials.password);
-        if (!data.user) {
-          throw new Error("Login failed - no user returned");
+        // Sign in with Supabase
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: credentials.email,
+          password: credentials.password,
+        });
+
+        if (signInError) {
+          setAuthError(signInError.message);
+          setIsLoading(false);
+          return;
         }
 
-        // Try to fetch profile, but don't block login if it fails
+        if (!data?.user) {
+          setAuthError("Login failed - no user returned");
+          setIsLoading(false);
+          return;
+        }
+
+        // Try to fetch profile, but never block login
+        let profile: User | null = null;
         try {
-          const profile = await fetchProfile(data.user.id);
-          if (profile) {
-            setUserState(profile);
-          } else {
-            // Profile doesn't exist yet - create a minimal user object
-            setUserState({
-              id: data.user.id,
-              email: data.user.email || credentials.email,
-              first_name: data.user.user_metadata?.first_name || "User",
-              last_name: data.user.user_metadata?.last_name || "",
-              role: "student",
-              is_active: true,
-              email_verified: !!data.user.email_confirmed_at,
-              created_at: data.user.created_at || new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            });
-          }
+          profile = await fetchProfile(data.user.id);
         } catch (profileErr) {
-          console.warn("Profile fetch after login failed:", profileErr);
+          console.warn("Profile fetch failed:", profileErr);
+        }
+
+        if (profile) {
+          setUserState(profile);
+        } else {
+          // Create minimal user object from auth data
           setUserState({
             id: data.user.id,
             email: data.user.email || credentials.email,
-            first_name: data.user.user_metadata?.first_name || "User",
+            first_name:
+              data.user.user_metadata?.first_name || "User",
             last_name: data.user.user_metadata?.last_name || "",
             role: "student",
             is_active: true,
@@ -146,14 +172,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Login failed";
-        setAuthError(message);
-        throw err;
+        setAuthError(err instanceof Error ? err.message : "Login failed");
       } finally {
         setIsLoading(false);
       }
     },
-    [supabase]
+    [supabase, isSupabaseConfigured]
   );
 
   const logout = useCallback(async () => {
@@ -166,7 +190,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error("Logout failed:", err);
     } finally {
       setUserState(null);
-      window.location.href = "/login";
+      try {
+        window.location.href = "/login";
+      } catch {
+        // ignore
+      }
     }
   }, [supabase]);
 
@@ -194,7 +222,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     isAuthenticated: !!user,
     isLoading,
-    isSupabaseReady: Boolean(supabase),
+    isSupabaseReady: Boolean(supabase && isSupabaseConfigured),
     authError,
     login,
     logout,
