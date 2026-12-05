@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Alert } from "./Alert";

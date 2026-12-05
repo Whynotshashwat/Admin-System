@@ -22,7 +22,7 @@ export interface User {
   first_name: string;
   last_name: string;
   phone?: string;
-  role: Role;
+  role?: Role;
   is_active: boolean;
   email_verified: boolean;
   created_at: string;

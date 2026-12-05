@@ -179,7 +179,7 @@ export const Topbar = ({ collapsed, onToggle }: { collapsed: boolean; onToggle: 
 export const Layout = ({
   children,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   return (

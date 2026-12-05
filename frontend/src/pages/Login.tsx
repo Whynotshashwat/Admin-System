@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
-import { isSupabaseConfigured } from "@/lib/supabase";
+
 
 export const Login = () => {
   const [error, setError] = useState<string | null>(null);

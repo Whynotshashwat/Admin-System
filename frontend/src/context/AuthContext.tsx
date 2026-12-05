@@ -7,7 +7,6 @@ import {
 } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
-  signIn,
   signOut,
   getSession,
   fetchProfile,
@@ -157,14 +156,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (profile) {
           setUserState(profile);
         } else {
-          // Create minimal user object from auth data
+          // Create minimal user object from auth data — role is null until
+          // an admin assigns one via the users table.
           setUserState({
             id: data.user.id,
             email: data.user.email || credentials.email,
             first_name:
               data.user.user_metadata?.first_name || "User",
             last_name: data.user.user_metadata?.last_name || "",
-            role: "student",
+            role: undefined,
             is_active: true,
             email_verified: !!data.user.email_confirmed_at,
             created_at: data.user.created_at || new Date().toISOString(),

@@ -12,8 +12,7 @@ import { hasAnyRole } from "@/lib/auth";
  * Protected route wrapper — enforces authentication + role-based access.
  * Only renders children if user is authenticated and has required role.
  */
-const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: Role[] }> = ({
-  children,
+const ProtectedRoute: React.FC<{ roles?: Role[] }> = ({
   roles,
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -28,7 +27,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: Role[] }> = 
     return <Navigate to="/dashboard" replace />;
   }
 
-  return <>{children}</>;
+  return <Outlet />;
 };
 
 const ALL_AUTH_ROLES: Role[] = [
@@ -70,27 +69,21 @@ export function AppRoutes() {
       {/* Public: debug */}
       <Route path="/debug" element={<Debug />} />
 
-      {/* Protected routes */}
-      <Route
-        element={
-          <Layout>
-            <ProtectedRoute roles={ALL_AUTH_ROLES}>
-              <Outlet />
-            </ProtectedRoute>
-          </Layout>
-        }
-      >
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/students" element={<Dashboard />} />
-        <Route path="/academics" element={<Dashboard />} />
-        <Route path="/attendance" element={<Dashboard />} />
-        <Route path="/examinations" element={<Dashboard />} />
-        <Route path="/library" element={<Dashboard />} />
-        <Route path="/accounts" element={<Dashboard />} />
-        <Route path="/placement" element={<Dashboard />} />
-        <Route path="/messages" element={<Dashboard />} />
-        <Route path="/settings" element={<Dashboard />} />
-        <Route path="*" element={<NotFound />} />
+      {/* Protected routes — Layout wrapper */}
+      <Route path="/" element={<Layout />}>
+        <Route element={<ProtectedRoute roles={ALL_AUTH_ROLES} />}>
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="students" element={<Dashboard />} />
+          <Route path="academics" element={<Dashboard />} />
+          <Route path="attendance" element={<Dashboard />} />
+          <Route path="examinations" element={<Dashboard />} />
+          <Route path="library" element={<Dashboard />} />
+          <Route path="accounts" element={<Dashboard />} />
+          <Route path="placement" element={<Dashboard />} />
+          <Route path="messages" element={<Dashboard />} />
+          <Route path="settings" element={<Dashboard />} />
+          <Route path="" element={<Navigate to="/dashboard" replace />} />
+        </Route>
       </Route>
 
       {/* Fallback for unmatched paths */}

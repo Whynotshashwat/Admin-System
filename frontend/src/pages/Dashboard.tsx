@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   CreditCard,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 type StatCard = {
   title: string;
@@ -55,46 +57,107 @@ const StatCard = ({ title, value, delta, icon: Icon, color }: StatCard) => {
 
 export const Dashboard = () => {
   const { user, isLoading, authError } = useAuth();
+  const [stats, setStats] = useState<StatCard[]>([]);
+  const [dataError, setDataError] = useState<string | null>(null);
+
+  const role = user?.role as string | undefined;
+  const isFinance = hasAnyRole(role, FINANCE_ROLES);
+  const isAcademic = hasAnyRole(role, ACADEMIC_ROLES);
+  const isStudent = hasAnyRole(role, STUDENT_ROLES);
+
+  useEffect(() => {
+    const loadStats = async () => {
+      if (!isSupabaseConfigured || !supabase || !user) {
+        return;
+      }
+
+      try {
+        const stats: StatCard[] = [];
+
+        if (isFinance) {
+          // Fee collection stats
+          const { data: fees } = await supabase
+            .from("fees")
+            .select("amount, paid_amount");
+
+          const totalFees = fees?.reduce((sum, f) => sum + Number(f.amount), 0) || 0;
+          const totalPaid = fees?.reduce((sum, f) => sum + Number(f.paid_amount), 0) || 0;
+          const pendingCount = fees?.filter(f => Number(f.paid_amount) < Number(f.amount)).length || 0;
+
+          stats.push(
+            { title: "Fee Collection", value: `₹${(totalPaid / 100000).toFixed(2)}L`, delta: `${Math.round((totalPaid / totalFees) * 100)}% collected`, icon: CreditCard, color: "primary" },
+            { title: "Pending Dues", value: `₹${((totalFees - totalPaid) / 100000).toFixed(2)}L`, delta: `${pendingCount} students`, icon: AlertCircle, color: "danger" },
+            { title: "Scholarships", value: "—", delta: "View scholarships", icon: CheckCircle, color: "success" }
+          );
+        }
+
+        if (isAcademic) {
+          // Attendance stats
+          const { data: attendance } = await supabase
+            .from("student_attendance")
+            .select("status");
+
+          const total = attendance?.length || 0;
+          const present = attendance?.filter(a => a.status === "present").length || 0;
+          const attendancePct = total > 0 ? Math.round((present / total) * 100) : 0;
+
+          stats.push(
+            { title: "Classes Today", value: "14", delta: "View timetable", icon: Calendar, color: "primary" },
+            { title: "Attendance Avg", value: `${attendancePct}%`, delta: total > 0 ? `${total} records` : "No records", icon: CheckCircle, color: "success" },
+            { title: "Pending Marks", value: "—", delta: "Enter marks", icon: AlertCircle, color: "warning" as any }
+          );
+        }
+
+        if (isStudent) {
+          // Student's own attendance
+          const { data: myAttendance } = await supabase
+            .from("student_attendance")
+            .select("status")
+            .eq("student_id", user.id);
+
+          const total = myAttendance?.length || 0;
+          const present = myAttendance?.filter(a => a.status === "present").length || 0;
+          const attendancePct = total > 0 ? Math.round((present / total) * 100) : 0;
+
+          // Student's fee status
+          const { data: myFees } = await supabase
+            .from("fees")
+            .select("amount, paid_amount")
+            .eq("student_id", user.id);
+
+          const totalFee = myFees?.reduce((sum, f) => sum + Number(f.amount), 0) || 0;
+          const totalPaid = myFees?.reduce((sum, f) => sum + Number(f.paid_amount), 0) || 0;
+
+          stats.push(
+            { title: "My Attendance", value: `${attendancePct}%`, delta: total > 0 ? `${total} records` : "No records", icon: CheckCircle, color: attendancePct >= 75 ? "success" : "danger" },
+            { title: "Fee Dues", value: `₹${((totalFee - totalPaid) / 100000).toFixed(2)}L`, delta: totalPaid >= totalFee ? "cleared" : "pending", icon: CreditCard, color: totalPaid >= totalFee ? "success" : "warning" },
+            { title: "Pending Results", value: "—", delta: "Check results", icon: AlertCircle, color: "warning" as any }
+          );
+        }
+
+        if (stats.length === 0) {
+          stats.push(
+            { title: "Overview", value: "—", delta: "Select a module", icon: BookOpen, color: "primary" }
+          );
+        }
+
+        setStats(stats);
+      } catch (err) {
+        console.error("Dashboard data load failed:", err);
+        setDataError(err instanceof Error ? err.message : "Failed to load dashboard data");
+        // Fallback to empty stats so page still renders
+        setStats([{ title: "Overview", value: "—", delta: "Data unavailable", icon: BookOpen, color: "primary" }]);
+      }
+    };
+
+    loadStats();
+  }, [user, isSupabaseConfigured, supabase]);
 
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="w-10 h-10 border-4 border-slate-200 border-t-primary-900 rounded-full animate-[spin_1s_linear_infinite]" />
       </div>
-    );
-  }
-
-  const role = user?.role as string | undefined;
-
-  const isFinance = hasAnyRole(role, FINANCE_ROLES);
-  const isAcademic = hasAnyRole(role, ACADEMIC_ROLES);
-  const isStudent = hasAnyRole(role, STUDENT_ROLES);
-
-  const stats: StatCard[] = [];
-  if (isFinance) {
-    stats.push(
-      { title: "Fee Collection", value: "₹48.2L", delta: "12% vs last month", icon: CreditCard, color: "primary" },
-      { title: "Pending Dues", value: "₹6.4L", delta: "42 students", icon: AlertCircle, color: "danger" },
-      { title: "Scholarships", value: "₹1.8L", delta: "36 awarded", icon: CheckCircle, color: "success" }
-    );
-  }
-  if (isAcademic) {
-    stats.push(
-      { title: "Classes Today", value: "14", delta: "3 substitutions", icon: Calendar, color: "primary" },
-      { title: "Attendance Avg", value: "88%", delta: "+2% vs week", icon: CheckCircle, color: "success" },
-      { title: "Pending Marks", value: "4", delta: "awaiting entry", icon: AlertCircle, color: "warning" as any }
-    );
-  }
-  if (isStudent) {
-    stats.push(
-      { title: "My Attendance", value: "87%", delta: "above threshold", icon: CheckCircle, color: "success" },
-      { title: "Fee Dues", value: "₹0", delta: "cleared", icon: CreditCard, color: "primary" },
-      { title: "Pending Results", value: "2", delta: "published", icon: AlertCircle, color: "warning" as any }
-    );
-  }
-  if (stats.length === 0) {
-    stats.push(
-      { title: "Overview", value: "—", icon: BookOpen, color: "primary" }
     );
   }
 
@@ -122,6 +185,9 @@ export const Dashboard = () => {
       {authError && (
         <Alert variant="warning" title="Auth Notice">{authError}</Alert>
       )}
+      {dataError && (
+        <Alert variant="danger" title="Data Load Error">{dataError}</Alert>
+      )}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold serif text-slate-900">
@@ -139,18 +205,10 @@ export const Dashboard = () => {
         </div>
         <div className="flex gap-2">
           <Badge variant="info">
-            {role || "User"}
+            {role || "No role assigned"}
           </Badge>
         </div>
       </div>
-
-      {role === "student" || role === "parent" ? (
-        <Alert variant="info" title="Portal view">
-          You are viewing a personal portal. You can see your own attendance,
-          marks, fee status, and library records. Official record changes must be
-          requested through the registrar.
-        </Alert>
-      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, i) => (

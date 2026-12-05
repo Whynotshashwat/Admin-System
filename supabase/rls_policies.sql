@@ -7,17 +7,17 @@
 -- HELPER FUNCTIONS (safe: no cross-table ambiguity)
 -- ------------------------------------------------------------------
 create or replace function public.current_user_role()
-returns text language sql stable as $$
+returns text language sql stable security definer as $$
   select role from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_admin_role()
-returns boolean language sql stable as $$
+returns boolean language sql stable security definer as $$
   select role in ('board','principal') from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_academic_lead()
-returns boolean language sql stable as $$
+returns boolean language sql stable security definer as $$
   select role in ('board','principal','vice_principal','dean','hod','registrar')
   from public.users where id = auth.uid();
 $$;
