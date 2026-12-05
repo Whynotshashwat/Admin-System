@@ -19,23 +19,10 @@ export const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [form, setForm] = useState({ email: "admin@college.edu", password: "" });
-  const { login, isSupabaseReady } = useAuth();
+  const { login, isSupabaseReady, authError } = useAuth();
   const navigate = useNavigate();
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-    try {
-      await login(form);
-      navigate("/dashboard", { replace: true });
-    } catch (err: any) {
-      setError(err.message || "Login failed");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  // Show config error page if Supabase not configured
   if (!isSupabaseReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
@@ -93,6 +80,25 @@ export const Login = () => {
       </div>
     );
   }
+
+  // Show auth error if any
+  if (authError) {
+    setError(authError);
+  }
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    try {
+      await login(form);
+      navigate("/dashboard", { replace: true });
+    } catch (err: any) {
+      setError(err.message || "Login failed");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">

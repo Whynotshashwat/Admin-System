@@ -54,14 +54,22 @@ const StatCard = ({ title, value, delta, icon: Icon, color }: StatCard) => {
 };
 
 export const Dashboard = () => {
-  const { user } = useAuth();
+  const { user, isLoading, authError } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="w-10 h-10 border-4 border-slate-200 border-t-primary-900 rounded-full animate-[spin_1s_linear_infinite]" />
+      </div>
+    );
+  }
+
   const role = user?.role as string | undefined;
 
   const isFinance = hasAnyRole(role, FINANCE_ROLES);
   const isAcademic = hasAnyRole(role, ACADEMIC_ROLES);
   const isStudent = hasAnyRole(role, STUDENT_ROLES);
 
-  // Role-based stat cards (mock structure; real data comes from API)
   const stats: StatCard[] = [];
   if (isFinance) {
     stats.push(
@@ -111,13 +119,16 @@ export const Dashboard = () => {
 
   return (
     <div className="space-y-6">
+      {authError && (
+        <Alert variant="warning" title="Auth Notice">{authError}</Alert>
+      )}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold serif text-slate-900">
             {welcomeMap[role || ""] || "Dashboard"}
           </h1>
           <p className="text-sm text-slate-500">
-            {user?.role || "User"} •
+            {user?.email || "User"} •
             {new Date().toLocaleDateString(undefined, {
               weekday: "long",
               year: "numeric",
@@ -128,7 +139,7 @@ export const Dashboard = () => {
         </div>
         <div className="flex gap-2">
           <Badge variant="info">
-            {user?.role || "User"}
+            {role || "User"}
           </Badge>
         </div>
       </div>
