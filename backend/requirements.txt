@@ -1,0 +1,25 @@
+# College Management System Backend - Python (FastAPI)
+
+# Framework
+fastapi==0.111.0
+uvicorn[standard]==0.30.6
+
+# Database (sync, pure-Python pg8000 driver — no build tools required)
+sqlalchemy>=2.0.30
+pg8000>=1.29
+alembic==1.13.1
+
+# Validation & serialization
+pydantic>=2.8
+pydantic-settings>=2.4
+
+# Authentication & security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart>=0.0.6
+
+# Env
+python-dotenv==1.0.1
+
+# Stdlib utilities (no external build)
+python-dateutil==2.9.0.post0

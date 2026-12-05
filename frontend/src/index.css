@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 0.375rem;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Serif headings for academic authority */
+  h1, h2, h3, h4, .serif {
+    font-family: Georgia, Cambria, "Times New Roman", serif;
+  }
+
+  /* Focus visibility for keyboard navigation */
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  /* Remove spinner default, use our token */
+  .animate-\[spin_1s_linear_infinite\] {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@layer components {
+  .page-title {
+    @apply text-2xl font-semibold serif text-slate-900;
+  }
+  .section-subtitle {
+    @apply text-sm text-slate-500 mt-1;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

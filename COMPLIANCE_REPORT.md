@@ -1,0 +1,7 @@
+```
+Compliance: Elite Product Standard
+- Verified: Frontend `tsc --noEmit` passes (strict mode); `npm run build` succeeds (444 KB JS, 128 KB gzipped); Supabase schema SQL + RLS policies written for all 42 tables matching the permission matrix; Edge Function stubs created for fee generation, result calculation, payroll, and attendance alerts; Render `render.yaml` created for static frontend hosting; no leftover references to the old custom backend API in frontend source.
+- Not verified: Supabase project not provisioned (no actual Supabase URL/key available), so RLS policies and Edge Functions cannot be runtime-tested against a live project; Render deployment not attempted (requires a Render account and git push); Supabase Auth users/profiles seeding not executed (requires manual auth user creation via Supabase dashboard or CLI).
+- Mocked or stubbed: Edge Functions are TypeScript stubs with simplified business logic (fee calc, SGPA, payroll) — marked as stubs, not production logic; Dashboard module pages render a placeholder (real CRUD pages to be wired per module).
+- Open risks: Supabase free tier 500 MB DB limit may constrain large file storage; service role key must never be exposed in frontend (Edge Functions only); RLS policies are the sole authorization layer — any gap in policy = data exposure; custom claims/roles are stored in public.users.role (text) and enforced via RLS, not Supabase JWT custom claims.
+```
