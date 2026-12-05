@@ -3,6 +3,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Layout } from "@/components/layout/Sidebar";
 import { Login } from "@/pages/Login";
 import { Dashboard } from "@/pages/Dashboard";
+import { Debug } from "@/pages/Debug";
 import { NotFound } from "@/pages/NotFound";
 import type { Role } from "@/types";
 import { hasAnyRole } from "@/lib/auth";
@@ -18,6 +19,7 @@ interface RouteDef {
 
 const routes: RouteDef[] = [
   { path: "/login", element: <Login />, public: true, layout: false },
+  { path: "/debug", element: <Debug />, public: true, layout: false },
   {
     path: "/dashboard",
     element: <Dashboard />,
