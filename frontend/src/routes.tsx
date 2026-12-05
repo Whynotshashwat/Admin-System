@@ -1,4 +1,4 @@
-import { Navigate, Routes, Route, Outlet } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Layout } from "@/components/layout/Sidebar";
 import { Login } from "@/pages/Login";
@@ -10,9 +10,10 @@ import { hasAnyRole } from "@/lib/auth";
 
 /**
  * Protected route wrapper — enforces authentication + role-based access.
- * Only renders children if user is authenticated and has required role.
+ * Wraps a single route element.
  */
-const ProtectedRoute: React.FC<{ roles?: Role[] }> = ({
+const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: Role[] }> = ({
+  children,
   roles,
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -27,7 +28,7 @@ const ProtectedRoute: React.FC<{ roles?: Role[] }> = ({
     return <Navigate to="/dashboard" replace />;
   }
 
-  return <Outlet />;
+  return <>{children}</>;
 };
 
 const ALL_AUTH_ROLES: Role[] = [
@@ -69,22 +70,110 @@ export function AppRoutes() {
       {/* Public: debug */}
       <Route path="/debug" element={<Debug />} />
 
-      {/* Protected routes — Layout wrapper */}
-      <Route path="/" element={<Layout />}>
-        <Route element={<ProtectedRoute roles={ALL_AUTH_ROLES} />}>
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="students" element={<Dashboard />} />
-          <Route path="academics" element={<Dashboard />} />
-          <Route path="attendance" element={<Dashboard />} />
-          <Route path="examinations" element={<Dashboard />} />
-          <Route path="library" element={<Dashboard />} />
-          <Route path="accounts" element={<Dashboard />} />
-          <Route path="placement" element={<Dashboard />} />
-          <Route path="messages" element={<Dashboard />} />
-          <Route path="settings" element={<Dashboard />} />
-          <Route path="" element={<Navigate to="/dashboard" replace />} />
-        </Route>
-      </Route>
+      {/* Protected routes — each wrapped individually */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/students"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/academics"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/attendance"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/examinations"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/library"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/accounts"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/placement"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/messages"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Layout>
+              <Dashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Root redirect to dashboard */}
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
       {/* Fallback for unmatched paths */}
       <Route path="*" element={<NotFound />} />
