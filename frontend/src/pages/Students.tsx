@@ -22,6 +22,19 @@ export const Students = () => {
   const [students, setStudents] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    enrollment_no: "",
+    roll_no: "",
+    first_name: "",
+    last_name: "",
+    email: "",
+    parent_email: "",
+    branch_id: "",
+    semester_id: "",
+    class_id: "",
+    admission_date: "",
+  });
 
   const role = user?.role as string | undefined;
   const canManage = hasAnyRole(role, ["board", "principal", "registrar", "admin_staff"]);
@@ -69,7 +82,7 @@ export const Students = () => {
   }
 
   const filteredStudents = students.filter((s) =>
-    `${s.enrollment_no} ${s.roll_no} ${s.first_name} ${s.last_name} ${s.email}`
+    `${s.enrollment_no} ${s.roll_no} ${s.first_name} ${s.last_name} ${s.email} ${s.parent_email}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
@@ -82,13 +95,161 @@ export const Students = () => {
           <p className="text-sm text-slate-500">Manage student records and enrollment</p>
         </div>
         {canManage && (
-          <Button variant="outline" onClick={() => alert("Add student form coming soon")}>
+          <Button variant="outline" onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4 mr-2" /> Add Student
           </Button>
         )}
       </div>
 
       {error && <Alert variant="danger" title="Error">{error}</Alert>}
+
+      {showForm && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Add New Student</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Enrollment No</label>
+                <Input
+                  type="text"
+                  value={formData.enrollment_no}
+                  onChange={(e) => setFormData({ ...formData, enrollment_no: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Roll No</label>
+                <Input
+                  type="text"
+                  value={formData.roll_no}
+                  onChange={(e) => setFormData({ ...formData, roll_no: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">First Name</label>
+                <Input
+                  type="text"
+                  value={formData.first_name}
+                  onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Last Name</label>
+                <Input
+                  type="text"
+                  value={formData.last_name}
+                  onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Email</label>
+                <Input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Parent Email</label>
+                <Input
+                  type="email"
+                  value={formData.parent_email}
+                  onChange={(e) => setFormData({ ...formData, parent_email: e.target.value })}
+                  placeholder="parent@email.com"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Branch ID</label>
+                <Input
+                  type="text"
+                  value={formData.branch_id}
+                  onChange={(e) => setFormData({ ...formData, branch_id: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Semester ID</label>
+                <Input
+                  type="text"
+                  value={formData.semester_id}
+                  onChange={(e) => setFormData({ ...formData, semester_id: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Class ID</label>
+                <Input
+                  type="text"
+                  value={formData.class_id}
+                  onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Admission Date</label>
+                <Input
+                  type="date"
+                  value={formData.admission_date}
+                  onChange={(e) => setFormData({ ...formData, admission_date: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 pt-8">
+                  <Button
+                    variant="default"
+                    onClick={async () => {
+                      if (!isSupabaseConfigured || !supabase) return;
+                      try {
+                        const { error: insertError } = await supabase
+                          .from("students")
+                          .insert([
+                            {
+                              enrollment_no: formData.enrollment_no,
+                              roll_no: formData.roll_no,
+                              first_name: formData.first_name,
+                              last_name: formData.last_name,
+                              email: formData.email,
+                              parent_email: formData.parent_email,
+                              branch_id: formData.branch_id || null,
+                              semester_id: formData.semester_id || null,
+                              class_id: formData.class_id || null,
+                              admission_date: formData.admission_date || new Date().toISOString().split("T")[0],
+                              status: "active",
+                            },
+                          ]);
+                        if (insertError) throw insertError;
+                        setShowForm(false);
+                        setFormData({
+                          enrollment_no: "",
+                          roll_no: "",
+                          first_name: "",
+                          last_name: "",
+                          email: "",
+                          parent_email: "",
+                          branch_id: "",
+                          semester_id: "",
+                          class_id: "",
+                          admission_date: "",
+                        });
+                        const { data } = await supabase
+                          .from("students")
+                          .select("*, branches(name), semesters(name), classes(name)")
+                          .order("created_at", { ascending: false });
+                        setStudents(data || []);
+                      } catch (err: any) {
+                        setError(err.message || "Failed to create student");
+                      }
+                    }}
+                  >
+                    Save Student
+                  </Button>
+                  <Button variant="outline" onClick={() => setShowForm(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -98,7 +259,7 @@ export const Students = () => {
           <div className="space-y-4">
             <div className="flex flex-col md:flex-row md:items-center gap-4">
               <Input
-                placeholder="Search by name, roll no, or enrollment..."
+                placeholder="Search by name, roll no, enrollment, or parent email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 leftIcon={<Search className="h-4 w-4 text-slate-400" />}
@@ -113,6 +274,7 @@ export const Students = () => {
                     <TableHead>Roll No</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
+                    <TableHead>Parent Email</TableHead>
                     <TableHead>Branch</TableHead>
                     <TableHead>Semester</TableHead>
                     <TableHead>Class</TableHead>
@@ -123,7 +285,7 @@ export const Students = () => {
                 <TableBody>
                   {filteredStudents.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={canManage ? 8 : 7} className="text-center py-8">
+                      <TableCell colSpan={canManage ? 10 : 9} className="text-center py-8">
                         No students found
                       </TableCell>
                     </TableRow>
@@ -136,6 +298,7 @@ export const Students = () => {
                           <div className="font-medium">{s.first_name} {s.last_name}</div>
                         </TableCell>
                         <TableCell>{s.email}</TableCell>
+                        <TableCell>{s.parent_email || "—"}</TableCell>
                         <TableCell>
                           <Badge variant="outline">{s.branches?.name || "—"}</Badge>
                         </TableCell>
