@@ -1,10 +1,11 @@
 -- ============================================================
 -- ROW-LEVEL SECURITY (RLS) — enforces the permission matrix
 -- All references use EXISTS subqueries to avoid ambiguous columns.
+-- Helper functions use SECURITY DEFINER to bypass RLS when checking roles.
 -- ============================================================
 
 -- ------------------------------------------------------------------
--- HELPER FUNCTIONS (safe: no cross-table ambiguity)
+-- HELPER FUNCTIONS (SECURITY DEFINER - bypasses RLS for role checks)
 -- ------------------------------------------------------------------
 create or replace function public.current_user_role()
 returns text language sql stable security definer as $$
@@ -22,6 +23,21 @@ returns boolean language sql stable security definer as $$
   from public.users where id = auth.uid();
 $$;
 
+create or replace function public.is_system_admin()
+returns boolean language sql stable security definer as $$
+  select role = 'system_admin' from public.users where id = auth.uid();
+$$;
+
+create or replace function public.is_parent()
+returns boolean language sql stable security definer as $$
+  select role = 'parent' from public.users where id = auth.uid();
+$$;
+
+create or replace function public.is_active_user()
+returns boolean language sql stable security definer as $$
+  select is_active = true and status = 'active' from public.users where id = auth.uid();
+$$;
+
 -- ------------------------------------------------------------------
 -- ENABLE RLS ON ALL TABLES
 -- ------------------------------------------------------------------
@@ -29,6 +45,8 @@ alter table public.users enable row level security;
 alter table public.roles enable row level security;
 alter table public.permissions enable row level security;
 alter table public.role_permissions enable row level security;
+alter table public.student_parent enable row level security;
+alter table public.admin_actions enable row level security;
 
 alter table public.departments enable row level security;
 alter table public.courses enable row level security;
@@ -81,23 +99,54 @@ alter table public.audit_logs enable row level security;
 -- ------------------------------------------------------------------
 -- USERS / PROFILES
 -- ------------------------------------------------------------------
+-- Users can see their own profile
 create policy "users_select_own" on public.users
   for select using (id = auth.uid());
 
+-- Admins can see all users
 create policy "users_select_admin" on public.users
   for select using (public.is_admin_role());
 
+-- Only admins can insert users
 create policy "users_insert_admin" on public.users
-  for insert with check (public.is_admin_role() or id = auth.uid());
+  for insert with check (public.is_admin_role());
 
+-- Only admins can update users (terminate, suspend, etc.)
 create policy "users_update_admin" on public.users
-  for update using (public.is_admin_role() or id = auth.uid());
+  for update using (public.is_admin_role());
 
+-- Only admins can delete users
 create policy "users_delete_admin" on public.users
   for delete using (public.is_admin_role());
 
 -- ------------------------------------------------------------------
--- REFERENCE TABLES
+-- STUDENT-PARENT LINKAGE
+-- ------------------------------------------------------------------
+-- Parents can see their linkage records
+create policy "student_parent_select_parent" on public.student_parent
+  for select using (parent_user_id = auth.uid());
+
+-- Admins can see all
+create policy "student_parent_select_admin" on public.student_parent
+  for select using (public.is_admin_role());
+
+-- Only admins can insert student-parent links
+create policy "student_parent_insert_admin" on public.student_parent
+  for insert with check (public.is_admin_role());
+
+-- ------------------------------------------------------------------
+-- ADMIN ACTIONS AUDIT LOG
+-- ------------------------------------------------------------------
+-- Only admins can see audit logs
+create policy "admin_actions_select_admin" on public.admin_actions
+  for select using (public.is_admin_role());
+
+-- Only admins can insert audit logs
+create policy "admin_actions_insert_admin" on public.admin_actions
+  for insert with check (public.is_admin_role());
+
+-- ------------------------------------------------------------------
+-- REFERENCE TABLES (read-only for all authenticated users)
 -- ------------------------------------------------------------------
 create policy "roles_select_all" on public.roles for select using (true);
 create policy "permissions_select_all" on public.permissions for select using (true);
@@ -111,11 +160,14 @@ create policy "departments_update_admin" on public.departments
 
 create policy "courses_select_all" on public.courses for select using (true);
 create policy "courses_insert_admin" on public.courses for insert with check (public.is_admin_role());
-create policy "courses_update_admin" on public.courses for update using (public.is_admin_role());
+create policy "courses_update_admin" on public.courses
+  for update using (public.is_admin_role());
 
 create policy "branches_select_all" on public.branches for select using (true);
-create policy "branches_insert_admin" on public.branches for insert with check (public.is_admin_role());
-create policy "branches_update_admin" on public.branches for update using (public.is_admin_role());
+create policy "branches_insert_admin" on public.branches
+  for insert with check (public.is_admin_role());
+create policy "branches_update_admin" on public.branches
+  for update using (public.is_admin_role());
 
 -- ------------------------------------------------------------------
 -- ACADEMICS
@@ -155,9 +207,9 @@ create policy "timetable_update_academic" on public.timetable_entries
 -- ------------------------------------------------------------------
 create policy "staff_select_scope" on public.staff
   for select using (
-    exists (select 1 from public.users u where u.id = public.staff.user_id and u.id = auth.uid())
-    or public.is_admin_role()
-    or public.is_academic_lead()
+    id = auth.uid() or
+    public.is_admin_role() or
+    public.is_academic_lead()
   );
 
 create policy "staff_insert_admin" on public.staff
@@ -169,28 +221,32 @@ create policy "staff_update_admin" on public.staff
 -- ------------------------------------------------------------------
 -- STUDENTS
 -- ------------------------------------------------------------------
+-- Students can see their own record
+create policy "students_select_own" on public.students
+  for select using (id = auth.uid() or user_id = auth.uid());
+
+-- Parents can see their children
+create policy "students_select_parent" on public.students
+  for select using (
+    exists (
+      select 1 from public.student_parent sp
+      where sp.student_id = public.students.id
+        and sp.parent_user_id = auth.uid()
+    )
+  );
+
+-- Admins and academic leads can see all students
 create policy "students_select_scope" on public.students
   for select using (
     public.is_admin_role()
     or public.is_academic_lead()
-    or exists (select 1 from public.users u where u.id = public.students.user_id and u.id = auth.uid())
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid()
-        and u.role = 'parent'
-        and exists (
-          select 1 from public.students s2
-          where s2.parent_email = u.email
-            and s2.id = public.students.id
-        )
-    )
   );
 
 create policy "students_insert_admin" on public.students
-  for insert with check (public.is_admin_role() or public.is_academic_lead());
+  for insert with check (public.is_admin_role());
 
 create policy "students_update_admin" on public.students
-  for update using (public.is_admin_role() or public.is_academic_lead());
+  for update using (public.is_admin_role());
 
 -- ------------------------------------------------------------------
 -- ATTENDANCE
@@ -203,6 +259,11 @@ create policy "student_attendance_select_scope" on public.student_attendance
       select 1 from public.students s
       where s.id = public.student_attendance.student_id
         and s.user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.student_parent sp
+      where sp.student_id = public.student_attendance.student_id
+        and sp.parent_user_id = auth.uid()
     )
     or exists (
       select 1 from public.class_subjects cs
@@ -240,18 +301,14 @@ create policy "staff_attendance_select_scope" on public.staff_attendance
   for select using (
     public.is_admin_role()
     or public.is_academic_lead()
-    or exists (
-      select 1 from public.staff sf
-      where sf.id = public.staff_attendance.staff_id
-        and sf.user_id = auth.uid()
-    )
+    or staff_id = (select id from public.staff where user_id = auth.uid() limit 1)
   );
 
 create policy "staff_attendance_insert_admin" on public.staff_attendance
   for insert with check (public.is_admin_role() or public.is_academic_lead());
 
 -- ------------------------------------------------------------------
--- EXAMS / EXAM_SUBJECTS
+-- EXAMINATIONS / EXAM_SUBJECTS
 -- ------------------------------------------------------------------
 create policy "exams_select_all" on public.exams for select using (true);
 
@@ -279,7 +336,7 @@ create policy "exam_subjects_insert_academic" on public.exam_subjects
   for insert with check (public.is_academic_lead());
 
 -- ------------------------------------------------------------------
--- MARKS (privacy wall — system_admin has NO select policy)
+-- MARKS (privacy wall - system_admin has NO select policy)
 -- ------------------------------------------------------------------
 create policy "marks_select_teacher" on public.marks
   for select using (
@@ -307,16 +364,12 @@ create policy "marks_select_published_student" on public.marks
     )
   );
 
-create policy "marks_select_parent_ward" on public.marks
+create policy "marks_select_parent" on public.marks
   for select using (
     exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'parent'
-        and exists (
-          select 1 from public.students s
-          where s.parent_email = u.email
-            and s.id = public.marks.student_id
-        )
+      select 1 from public.student_parent sp
+      where sp.student_id = public.marks.student_id
+        and sp.parent_user_id = auth.uid()
     )
     and exists (
       select 1 from public.results r
@@ -368,13 +421,9 @@ create policy "results_select_scope" on public.results
         and s.user_id = auth.uid()
     )
     or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'parent'
-        and exists (
-          select 1 from public.students s
-          where s.parent_email = u.email
-            and s.id = public.results.student_id
-        )
+      select 1 from public.student_parent sp
+      where sp.student_id = public.results.student_id
+        and sp.parent_user_id = auth.uid()
     )
   );
 
@@ -403,52 +452,61 @@ create policy "library_books_select_all" on public.library_books for select usin
 
 create policy "library_books_insert_librarian" on public.library_books
   for insert with check (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-    or public.is_admin_role()
-  );
-
-create policy "library_books_update_librarian" on public.library_books
-  for update using (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-    or public.is_admin_role()
-  );
-
-create policy "library_transactions_select_member" on public.library_transactions
-  for select using (
-    exists (
-      select 1 from public.library_members lm
-      where lm.id = public.library_transactions.member_id
-        and lm.user_id = auth.uid()
-    )
+    public.is_admin_role()
     or exists (
       select 1 from public.users u
       where u.id = auth.uid() and u.role = 'librarian'
     )
-    or public.is_admin_role()
+  );
+
+create policy "library_books_update_librarian" on public.library_books
+  for update using (
+    public.is_admin_role()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'librarian'
+    )
+  );
+
+create policy "library_transactions_select_scope" on public.library_transactions
+  for select using (
+    public.is_admin_role()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'librarian'
+    )
+    or exists (
+      select 1 from public.student_parent sp
+      where sp.student_id = (
+        select s.id from public.students s where s.user_id = (
+          select id from public.library_members lm where lm.id = public.library_transactions.member_id
+        )
+      )
+        and sp.parent_user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.library_members lm
+      where lm.id = public.library_transactions.member_id
+        and lm.user_id = auth.uid()
+    )
   );
 
 create policy "library_transactions_insert_librarian" on public.library_transactions
   for insert with check (
-    exists (
+    public.is_admin_role()
+    or exists (
       select 1 from public.users u
       where u.id = auth.uid() and u.role = 'librarian'
     )
-    or public.is_admin_role()
   );
 
 create policy "library_transactions_update_librarian" on public.library_transactions
   for update using (
-    exists (
+    public.is_admin_role()
+    or exists (
       select 1 from public.users u
       where u.id = auth.uid() and u.role = 'librarian'
     )
-    or public.is_admin_role()
   );
 
 -- ------------------------------------------------------------------
@@ -467,48 +525,40 @@ create policy "fees_select_scope" on public.fees
         and s.user_id = auth.uid()
     )
     or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'parent'
-        and exists (
-          select 1 from public.students s
-          where s.parent_email = u.email
-            and s.id = public.fees.student_id
-        )
+      select 1 from public.student_parent sp
+      where sp.student_id = public.fees.student_id
+        and sp.parent_user_id = auth.uid()
     )
   );
 
 create policy "fees_insert_accounts" on public.fees
   for insert with check (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'accounts_officer'
-    )
-    or public.is_admin_role()
-  );
-
-create policy "fees_update_accounts" on public.fees
-  for update using (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'accounts_officer'
-    )
-    or public.is_admin_role()
-  );
-
-create policy "fee_payments_insert_cashier" on public.fee_payments
-  for insert with check (
-    exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'cashier'
-    )
+    public.is_admin_role()
     or exists (
       select 1 from public.users u
       where u.id = auth.uid() and u.role = 'accounts_officer'
     )
-    or public.is_admin_role()
   );
 
-create policy "fee_payments_select_scope" on public.fee_payments
+create policy "fees_update_accounts" on public.fees
+  for update using (
+    public.is_admin_role()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'accounts_officer'
+    )
+  );
+
+create policy "fee_payments_insert_cashier" on public.fee_payments
+  for insert with check (
+    public.is_admin_role()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('cashier','accounts_officer')
+    )
+  );
+
+create policy "fee_payments_select_scope" on public.feepayments
   for select using (
     public.is_admin_role()
     or exists (
@@ -518,8 +568,12 @@ create policy "fee_payments_select_scope" on public.fee_payments
     or exists (
       select 1 from public.fees f
       where f.id = public.fee_payments.fee_id
-        and f.student_id in (
-          select s.id from public.students s where s.user_id = auth.uid()
+        and (
+          f.student_id in (select s.id from public.students s where s.user_id = auth.uid())
+          or f.student_id in (
+            select sp.student_id from public.student_parent sp
+            where sp.parent_user_id = auth.uid()
+          )
         )
     )
   );
@@ -543,20 +597,20 @@ create policy "payroll_select_scope" on public.payroll
 
 create policy "payroll_insert_accounts" on public.payroll
   for insert with check (
-    exists (
+    public.is_admin_role()
+    or exists (
       select 1 from public.users u
       where u.id = auth.uid() and u.role = 'accounts_officer'
     )
-    or public.is_admin_role()
   );
 
 create policy "payroll_update_accounts" on public.payroll
   for update using (
-    exists (
+    public.is_admin_role()
+    or exists (
       select 1 from public.users u
       where u.id = auth.uid() and u.role = 'accounts_officer'
     )
-    or public.is_admin_role()
   );
 
 -- ------------------------------------------------------------------
@@ -620,13 +674,9 @@ create policy "transport_students_select_scope" on public.transport_students
         and s.user_id = auth.uid()
     )
     or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'parent'
-        and exists (
-          select 1 from public.students s
-          where s.parent_email = u.email
-            and s.id = public.transport_students.student_id
-        )
+      select 1 from public.student_parent sp
+      where sp.student_id = public.transport_students.student_id
+        and sp.parent_user_id = auth.uid()
     )
   );
 
@@ -644,13 +694,9 @@ create policy "hostel_allotments_select_scope" on public.hostel_allotments
         and s.user_id = auth.uid()
     )
     or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'parent'
-        and exists (
-          select 1 from public.students s
-          where s.parent_email = u.email
-            and s.id = public.hostel_allotments.student_id
-        )
+      select 1 from public.student_parent sp
+      where sp.student_id = public.hostel_allotments.student_id
+        and sp.parent_user_id = auth.uid()
     )
   );
 
@@ -661,15 +707,20 @@ create policy "placement_companies_select_all" on public.placement_companies for
 
 create policy "placement_drives_select_all" on public.placement_drives for select using (true);
 
-create policy "placement_applications_select_own" on public.placement_applications
+create policy "placement_applications_select_scope" on public.placement_applications
   for select using (
-    exists (
+    public.is_admin_role()
+    or public.is_academic_lead()
+    or exists (
       select 1 from public.students s
       where s.id = public.placement_applications.student_id
         and s.user_id = auth.uid()
     )
-    or public.is_admin_role()
-    or public.is_academic_lead()
+    or exists (
+      select 1 from public.student_parent sp
+      where sp.student_id = public.placement_applications.student_id
+        and sp.parent_user_id = auth.uid()
+    )
   );
 
 create policy "placement_applications_insert_own" on public.placement_applications
@@ -688,18 +739,3 @@ create policy "assets_select_all" on public.assets for select using (true);
 
 create policy "assets_insert_admin" on public.assets
   for insert with check (public.is_admin_role());
-
--- ------------------------------------------------------------------
--- AUDIT LOGS (append-only, immutable)
--- ------------------------------------------------------------------
-create policy "audit_logs_select_admin" on public.audit_logs
-  for select using (public.is_admin_role());
-
-create policy "audit_logs_insert_system" on public.audit_logs
-  for insert with check (true);
-
-create policy "audit_logs_update_none" on public.audit_logs
-  for update using (false);
-
-create policy "audit_logs_delete_none" on public.audit_logs
-  for delete using (false);

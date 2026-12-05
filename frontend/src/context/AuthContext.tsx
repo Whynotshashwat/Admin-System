@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!isSupabaseConfigured || !supabase) {
           setAuthError(
-            "Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Render environment variables."
+            "Supabase not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in environment variables."
           );
           if (mounted) setIsLoading(false);
           return;
@@ -54,15 +54,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (session?.user) {
             try {
               const profile = await fetchProfile(session.user.id);
-              if (mounted && profile) setUserState(profile);
-              else if (mounted) {
+              if (mounted && profile) {
+                // Check if account is active
+                if (profile.is_active === false || profile.status === "suspended") {
+                  setUserState(profile);
+                  setAuthError(
+                    `Account ${profile.status}. Please contact administration.`
+                  );
+                } else if (profile.status === "terminated") {
+                  setUserState(profile);
+                  setAuthError(
+                    "Account terminated. Contact administration for more information."
+                  );
+                } else {
+                  setUserState(profile);
+                }
+              } else if (mounted) {
                 // Profile doesn't exist yet - create minimal user
                 setUserState({
                   id: session.user.id,
                   email: session.user.email || "",
                   first_name: session.user.user_metadata?.first_name || "User",
                   last_name: session.user.user_metadata?.last_name || "",
-                  role: "student",
+                  role: undefined,
                   is_active: true,
                   email_verified: !!session.user.email_confirmed_at,
                   created_at: session.user.created_at || new Date().toISOString(),
@@ -89,7 +103,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
             try {
               const profile = await fetchProfile(authUser.id);
-              if (mounted && profile) setUserState(profile);
+              if (mounted && profile) {
+                if (profile.is_active === false || profile.status === "suspended") {
+                  setUserState(profile);
+                  setAuthError(
+                    `Account ${profile.status}. Please contact administration.`
+                  );
+                } else if (profile.status === "terminated") {
+                  setUserState(profile);
+                  setAuthError(
+                    "Account terminated. Contact administration for more information."
+                  );
+                } else {
+                  setUserState(profile);
+                }
+              } else if (mounted) {
+                setUserState({
+                  id: authUser.id,
+                  email: authUser.email || "",
+                  first_name: authUser.user_metadata?.first_name || "User",
+                  last_name: authUser.user_metadata?.last_name || "",
+                  role: undefined,
+                  is_active: true,
+                  email_verified: !!authUser.email_confirmed_at,
+                  created_at: authUser.created_at || new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                });
+              }
             } catch (err) {
               console.warn("Profile fetch on auth change failed:", err);
             }
@@ -121,13 +161,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         if (!supabase || !isSupabaseConfigured) {
           setAuthError(
-            "Supabase is not configured. Check environment variables."
+            "Supabase not configured. Check environment variables."
           );
           setIsLoading(false);
           return;
         }
 
-        // Sign in with Supabase
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
           email: credentials.email,
           password: credentials.password,
@@ -154,10 +193,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (profile) {
+          // Check account status
+          if (!profile.is_active || profile.status === "suspended") {
+            setAuthError(
+              `Account ${profile.status}. Please contact administration.`
+            );
+            setIsLoading(false);
+            return;
+          }
+          if (profile.status === "terminated") {
+            setAuthError(
+              "Account terminated. Contact administration for more information."
+            );
+            setIsLoading(false);
+            return;
+          }
           setUserState(profile);
         } else {
-          // Create minimal user object from auth data — role is null until
-          // an admin assigns one via the users table.
+          // Create minimal user object from auth data
           setUserState({
             id: data.user.id,
             email: data.user.email || credentials.email,

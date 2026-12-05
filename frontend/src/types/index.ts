@@ -16,6 +16,8 @@ export type Role =
   | "parent"
   | "alumni";
 
+export type UserStatus = "active" | "inactive" | "suspended" | "terminated";
+
 export interface User {
   id: string;
   email: string;
@@ -23,10 +25,15 @@ export interface User {
   last_name: string;
   phone?: string;
   role?: Role;
+  status?: UserStatus;
   is_active: boolean;
   email_verified: boolean;
   created_at: string;
   updated_at: string;
+  created_by?: string;
+  terminated_at?: string;
+  termination_reason?: string;
+  terminated_by?: string;
 }
 
 export interface AuthState {

@@ -18,8 +18,15 @@ create table public.users (
   role text not null,
   is_active boolean default true,
   email_verified boolean default false,
+  status text default 'pending', -- pending, active, suspended, terminated
+  invitation_token text,
+  invitation_expires timestamptz,
   created_at timestamptz default now(),
-  updated_at timestamptz default now()
+  updated_at timestamptz default now(),
+  created_by uuid references public.users(id),
+  terminated_at timestamptz,
+  termination_reason text,
+  terminated_by uuid references public.users(id)
 );
 
 comment on table public.users is 'Profile for every authenticated user. role matches RBAC hierarchy.';
@@ -43,10 +50,37 @@ create table public.permissions (
 );
 
 create table public.role_permissions (
+  id uuid primary key default uuid_generate_v4(),
   role_id uuid references public.roles(id) on delete cascade,
   permission_id uuid references public.permissions(id) on delete cascade,
-  scope text default 'own', -- own | department | all
-  primary key (role_id, permission_id)
+  scope text default 'own', -- own, department, all
+  created_at timestamptz default now(),
+  unique (role_id, permission_id)
+);
+
+-- ------------------------------------------------------------------
+-- STUDENT-PARENT LINKAGE (many-to-many)
+-- ------------------------------------------------------------------
+create table public.student_parent (
+  id uuid primary key default uuid_generate_v4(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  parent_user_id uuid not null references public.users(id) on delete cascade,
+  relationship varchar(20) default 'parent', -- father, mother, guardian
+  is_primary boolean default true,
+  created_at timestamptz default now(),
+  unique (student_id, parent_user_id)
+);
+
+-- ------------------------------------------------------------------
+-- ADMIN ACTIONS AUDIT LOG
+-- ------------------------------------------------------------------
+create table public.admin_actions (
+  id uuid primary key default uuid_generate_v4(),
+  admin_id uuid references public.users(id),
+  target_user_id uuid references public.users(id),
+  action varchar(50), -- create, activate, suspend, terminate, reactivate
+  reason text,
+  created_at timestamptz default now()
 );
 
 -- ------------------------------------------------------------------
@@ -119,7 +153,7 @@ create table public.subjects (
 
 create table public.classes (
   id uuid primary key default uuid_generate_v4(),
-  name text not null, -- "A", "B", ...
+  name text not null, -- "A", "B", "C"
   semester_id uuid references public.semesters(id) on delete cascade,
   academic_year text not null,
   capacity integer default 60,
@@ -145,8 +179,8 @@ create table public.timetable_entries (
   id uuid primary key default uuid_generate_v4(),
   class_id uuid references public.classes(id) on delete cascade,
   subject_id uuid references public.subjects(id),
-  teacher_id uuid not null,
-  day_of_week integer not null, -- 1=Mon ... 7=Sun
+  teacher_id uuid not null, -- references staff
+  day_of_week integer not null, -- 1=Monday ... 7=Sunday
   period_number integer not null,
   start_time time not null,
   end_time time not null,
@@ -166,7 +200,7 @@ create table public.staff (
   employee_id text unique not null,
   department_id uuid references public.departments(id) on delete set null,
   designation text not null,
-  staff_type text default 'teaching',
+  staff_type text default 'teaching', -- teaching, non-teaching
   qualification text,
   experience_years integer default 0,
   date_of_joining date not null,
@@ -203,7 +237,7 @@ create table public.students (
   semester_id uuid references public.semesters(id) on delete set null,
   class_id uuid references public.classes(id) on delete set null,
   admission_date date not null,
-  status text default 'active',
+  status text default 'active', -- active, inactive, graduated, withdrawn, suspended
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -216,7 +250,7 @@ create table public.student_attendance (
   student_id uuid references public.students(id) on delete cascade,
   class_subject_id uuid references public.class_subjects(id) on delete cascade,
   date date not null,
-  status text default 'present',
+  status text default 'present', -- present, absent, late, excused
   marked_by uuid not null, -- staff
   marked_at timestamptz default now(),
   unique (student_id, class_subject_id, date)
@@ -226,9 +260,9 @@ create table public.staff_attendance (
   id uuid primary key default uuid_generate_v4(),
   staff_id uuid references public.staff(id) on delete cascade,
   date date not null,
-  status text default 'present',
+  status text default 'present', -- present, absent, leave, on_duty
   leave_type text,
-  marked_by uuid,
+  marked_by uuid, -- references staff
   marked_at timestamptz default now(),
   unique (staff_id, date)
 );
@@ -283,7 +317,7 @@ create table public.results (
   sgpa numeric(4,2),
   cgpa numeric(4,2),
   overall_grade text,
-  status text default 'pending',
+  status text default 'pending', -- pending, passed, failed, withheld
   rank integer,
   published_at timestamptz,
   created_at timestamptz default now(),
@@ -313,7 +347,7 @@ create table public.library_books (
 create table public.library_members (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid references public.users(id) on delete set null,
-  member_type text default 'student',
+  member_type text default 'student', -- student, staff
   membership_no text unique not null,
   membership_date date default current_date,
   expiry_date date,
@@ -331,7 +365,7 @@ create table public.library_transactions (
   return_date date,
   fine_amount numeric(8,2) default 0,
   fine_paid boolean default false,
-  status text default 'issued',
+  status text default 'issued', -- issued, returned, overdue, lost
   issued_by uuid references public.staff(id),
   created_at timestamptz default now(),
   updated_at timestamptz default now()
@@ -362,7 +396,7 @@ create table public.fees (
   amount numeric(10,2) not null,
   paid_amount numeric(10,2) default 0,
   due_date date,
-  status text default 'pending',
+  status text default 'pending', -- pending, partial, paid, overdue, waived
   academic_year text not null,
   semester_number integer,
   created_at timestamptz default now(),
@@ -374,7 +408,7 @@ create table public.fee_payments (
   fee_id uuid references public.fees(id) on delete cascade,
   amount numeric(10,2) not null,
   payment_date timestamptz default now(),
-  payment_mode text not null,
+  payment_mode text not null, -- cash, online, card, upi, cheque
   transaction_id text,
   receipt_no text unique not null,
   received_by uuid references public.staff(id),
@@ -384,7 +418,7 @@ create table public.fee_payments (
 create table public.scholarships (
   id uuid primary key default uuid_generate_v4(),
   name text not null,
-  provider text not null,
+  provider text not null, -- government, private, institutional
   amount numeric(10,2) not null,
   eligibility_criteria text,
   academic_year text not null,
@@ -398,7 +432,7 @@ create table public.student_scholarships (
   scholarship_id uuid references public.scholarships(id) on delete cascade,
   amount_awarded numeric(10,2) not null,
   awarded_date date default current_date,
-  status text default 'approved',
+  status text default 'approved', -- applied, approved, disbursed, rejected
   created_at timestamptz default now()
 );
 
@@ -418,7 +452,7 @@ create table public.payroll (
   tds numeric(10,2) default 0,
   other_deductions numeric(10,2) default 0,
   net_pay numeric(10,2) not null,
-  status text default 'draft',
+  status text default 'draft', -- draft, approved, paid
   approved_by uuid references public.users(id),
   approved_at timestamptz,
   paid_at timestamptz,
@@ -444,7 +478,7 @@ create table public.leave_applications (
   end_date date not null,
   total_days numeric(4,2) not null,
   reason text not null,
-  status text default 'pending',
+  status text default 'pending', -- pending, approved, rejected, cancelled
   applied_at date default current_date,
   approved_by uuid references public.users(id),
   approved_at timestamptz,
@@ -460,8 +494,8 @@ create table public.notices (
   id uuid primary key default uuid_generate_v4(),
   title text not null,
   content text not null,
-  notice_type text default 'general',
-  audience text default 'all',
+  notice_type text default 'general', -- general, academic, exam, fee, holiday, emergency
+  audience text default 'all', -- all, students, staff, parents
   department_id uuid references public.departments(id) on delete set null,
   published_by uuid references public.users(id),
   publish_date timestamptz default now(),
@@ -501,7 +535,7 @@ create table public.hostel_rooms (
   block text not null,
   room_no text not null,
   capacity integer default 2,
-  gender text not null,
+  gender text not null, -- male, female
   is_active boolean default true,
   created_at timestamptz default now(),
   unique (hostel_name, block, room_no)
@@ -514,7 +548,7 @@ create table public.hostel_allotments (
   from_date date not null,
   to_date date,
   hostel_fee numeric(10,2) default 0,
-  status text default 'active',
+  status text default 'active', -- active, vacated
   created_at timestamptz default now()
 );
 
@@ -537,7 +571,7 @@ create table public.placement_drives (
   job_role text not null,
   package_lpa numeric(6,2),
   eligibility_criteria text,
-  status text default 'scheduled',
+  status text default 'scheduled', -- scheduled, ongoing, completed, cancelled
   created_at timestamptz default now()
 );
 
@@ -547,7 +581,7 @@ create table public.placement_applications (
   drive_id uuid references public.placement_drives(id) on delete cascade,
   resume_url text,
   applied_at date default current_date,
-  status text default 'applied',
+  status text default 'applied', -- applied, shortlisted, interviewed, selected, rejected
   created_at timestamptz default now(),
   unique (student_id, drive_id)
 );
@@ -559,7 +593,7 @@ create table public.assets (
   department_id uuid references public.departments(id) on delete set null,
   purchase_date date,
   cost numeric(12,2),
-  status text default 'active',
+  status text default 'active', -- active, under_repair, retired, lost
   location text,
   serial_no text,
   warranty_expiry date,
@@ -583,11 +617,19 @@ create table public.audit_logs (
   created_at timestamptz default now()
 );
 
--- Indexes for common queries
+-- ============================================================
+-- INDEXES
+-- ============================================================
 create index idx_users_role on public.users(role);
+create index idx_users_status on public.users(status);
+create index idx_users_email on public.users(email);
 create index idx_students_branch on public.students(branch_id);
 create index idx_students_class on public.students(class_id);
 create index idx_staff_department on public.staff(department_id);
 create index idx_marks_student on public.marks(student_id);
 create index idx_fees_student on public.fees(student_id);
 create index idx_notices_publish_date on public.notices(publish_date);
+create index idx_student_parent_student on public.student_parent(student_id);
+create index idx_student_parent_parent on public.student_parent(parent_user_id);
+create index idx_admin_actions_admin on public.admin_actions(admin_id);
+create index idx_admin_actions_target on public.admin_actions(target_user_id);

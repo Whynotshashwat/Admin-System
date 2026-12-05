@@ -2,6 +2,7 @@ import { Navigate, Routes, Route } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Layout } from "@/components/layout/Sidebar";
 import { Login } from "@/pages/Login";
+import { Registration } from "@/pages/Registration";
 import { Dashboard } from "@/pages/Dashboard";
 import { Debug } from "@/pages/Debug";
 import { NotFound } from "@/pages/NotFound";
@@ -14,6 +15,7 @@ import { Accounts } from "@/pages/Accounts";
 import { Placement } from "@/pages/Placement";
 import { Messages } from "@/pages/Messages";
 import { Settings } from "@/pages/Settings";
+import { AdminUsers } from "@/pages/AdminUsers";
 import type { Role } from "@/types";
 import { hasAnyRole } from "@/lib/auth";
 
@@ -75,6 +77,9 @@ export function AppRoutes() {
           )
         }
       />
+
+      {/* Public: registration */}
+      <Route path="/register" element={<Registration />} />
 
       {/* Public: debug */}
       <Route path="/debug" element={<Debug />} />
@@ -176,6 +181,16 @@ export function AppRoutes() {
           <ProtectedRoute roles={["board", "principal", "system_admin", "registrar"]}>
             <Layout>
               <Settings />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute roles={["board", "principal", "system_admin", "registrar"]}>
+            <Layout>
+              <AdminUsers />
             </Layout>
           </ProtectedRoute>
         }
