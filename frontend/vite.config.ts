@@ -11,7 +11,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // No backend proxy — frontend calls Supabase directly
   },
   build: {
     outDir: "dist",

@@ -5,7 +5,7 @@ import {
   useState,
   useCallback,
 } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
   signIn,
   signOut,
@@ -19,6 +19,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isSupabaseReady: boolean;
   login: (credentials: LoginRequest) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -35,6 +36,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
 
     const init = async () => {
+      if (!isSupabaseConfigured || !supabase) {
+        if (mounted) setIsLoading(false);
+        return;
+      }
+
       try {
         const session = await getSession();
         if (session?.user) {
@@ -47,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (mounted) setIsLoading(false);
       }
 
-      // Listen for auth changes (login/logout in other tabs, token refresh)
+      // Listen for auth changes
       const { data: sub } = onAuthStateChange(async (authUser) => {
         if (!authUser) {
           setUserState(null);
@@ -68,10 +74,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (credentials: LoginRequest): Promise<User> => {
-      const data = await signIn(
-        credentials.email,
-        credentials.password
-      );
+      if (!supabase) {
+        throw new Error("Supabase is not configured. Check environment variables.");
+      }
+
+      const data = await signIn(credentials.email, credentials.password);
       if (!data.user) {
         throw new Error("Login failed");
       }
@@ -82,23 +89,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUserState(profile);
       return profile;
     },
-    []
+    [supabase]
   );
 
   const logout = useCallback(async () => {
-    await signOut();
+    if (supabase) {
+      await signOut();
+    }
     setUserState(null);
     window.location.href = "/login";
-  }, []);
+  }, [supabase]);
 
   const refresh = useCallback(async () => {
+    if (!supabase) return;
     const { data, error } = await supabase.auth.refreshSession();
     if (error) throw error;
     if (data.session?.user) {
       const profile = await fetchProfile(data.session.user.id);
       if (profile) setUserState(profile);
     }
-  }, []);
+  }, [supabase]);
 
   return (
     <AuthContext.Provider
@@ -106,6 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isAuthenticated: !!user,
         isLoading,
+        isSupabaseReady: Boolean(supabase),
         login,
         logout,
         refresh,
