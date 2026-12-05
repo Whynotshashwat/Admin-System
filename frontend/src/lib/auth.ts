@@ -1,7 +1,12 @@
-import { supabase } from "./supabase";
+import { supabase, isSupabaseConfigured } from "./supabase";
 import type { User, Role } from "@/types";
 
 export async function signIn(email: string, password: string) {
+  if (!isSupabaseConfigured) {
+    throw new Error(
+      "Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Render environment variables."
+    );
+  }
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
@@ -11,23 +16,27 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signOut() {
+  if (!isSupabaseConfigured) return;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
 
 export async function getSession() {
+  if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
   return data.session;
 }
 
 export async function getUser() {
+  if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
   return data.user;
 }
 
 export async function fetchProfile(userId: string): Promise<User | null> {
+  if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase
     .from("users")
     .select("*")
@@ -39,6 +48,9 @@ export async function fetchProfile(userId: string): Promise<User | null> {
 }
 
 export function onAuthStateChange(callback: (user: any) => void) {
+  if (!isSupabaseConfigured) {
+    return { data: { subscription: { unsubscribe: () => {} } } };
+  }
   return supabase.auth.onAuthStateChange((_event, session) => {
     callback(session?.user ?? null);
   });
