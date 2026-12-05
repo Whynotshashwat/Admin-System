@@ -57,10 +57,11 @@ TableRow.displayName = "TableRow";
 
 export const TableCell = React.forwardRef<
   HTMLTableDataCellElement,
-  React.HTMLAttributes<HTMLTableDataCellElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLTableDataCellElement> & { colSpan?: number }
+>(({ className, colSpan, ...props }, ref) => (
   <td
     ref={ref}
+    colSpan={colSpan}
     className={cn("p-4 align-top text-slate-700", className)}
     {...props}
   />

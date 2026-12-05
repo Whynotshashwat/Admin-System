@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: "default" | "success" | "warning" | "danger" | "info";
+  variant?: "default" | "success" | "warning" | "danger" | "info" | "outline";
 }
 
 const badgeVariants = {
@@ -13,6 +13,7 @@ const badgeVariants = {
   warning: "bg-warning-50 text-warning-700 border border-warning-100",
   danger: "bg-danger-50 text-danger-600 border border-danger-100",
   info: "bg-primary-50 text-primary-700 border border-primary-100",
+  outline: "border border-slate-200 text-slate-600 bg-transparent",
 };
 
 export const Badge = React.forwardRef<

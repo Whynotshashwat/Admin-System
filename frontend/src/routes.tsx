@@ -5,6 +5,15 @@ import { Login } from "@/pages/Login";
 import { Dashboard } from "@/pages/Dashboard";
 import { Debug } from "@/pages/Debug";
 import { NotFound } from "@/pages/NotFound";
+import { Students } from "@/pages/Students";
+import { Academics } from "@/pages/Academics";
+import { Attendance } from "@/pages/Attendance";
+import { Examinations } from "@/pages/Examinations";
+import { Library } from "@/pages/Library";
+import { Accounts } from "@/pages/Accounts";
+import { Placement } from "@/pages/Placement";
+import { Messages } from "@/pages/Messages";
+import { Settings } from "@/pages/Settings";
 import type { Role } from "@/types";
 import { hasAnyRole } from "@/lib/auth";
 
@@ -84,9 +93,9 @@ export function AppRoutes() {
       <Route
         path="/students"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "librarian", "admin_staff"]}>
             <Layout>
-              <Dashboard />
+              <Students />
             </Layout>
           </ProtectedRoute>
         }
@@ -94,9 +103,9 @@ export function AppRoutes() {
       <Route
         path="/academics"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "registrar"]}>
             <Layout>
-              <Dashboard />
+              <Academics />
             </Layout>
           </ProtectedRoute>
         }
@@ -104,9 +113,9 @@ export function AppRoutes() {
       <Route
         path="/attendance"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "registrar", "admin_staff"]}>
             <Layout>
-              <Dashboard />
+              <Attendance />
             </Layout>
           </ProtectedRoute>
         }
@@ -114,9 +123,9 @@ export function AppRoutes() {
       <Route
         path="/examinations"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "dean", "exam_controller", "hod", "teacher", "registrar"]}>
             <Layout>
-              <Dashboard />
+              <Examinations />
             </Layout>
           </ProtectedRoute>
         }
@@ -124,9 +133,9 @@ export function AppRoutes() {
       <Route
         path="/library"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "librarian", "dean", "registrar", "hod"]}>
             <Layout>
-              <Dashboard />
+              <Library />
             </Layout>
           </ProtectedRoute>
         }
@@ -134,9 +143,9 @@ export function AppRoutes() {
       <Route
         path="/accounts"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal"]}>
             <Layout>
-              <Dashboard />
+              <Accounts />
             </Layout>
           </ProtectedRoute>
         }
@@ -144,9 +153,9 @@ export function AppRoutes() {
       <Route
         path="/placement"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher"]}>
             <Layout>
-              <Dashboard />
+              <Placement />
             </Layout>
           </ProtectedRoute>
         }
@@ -154,9 +163,9 @@ export function AppRoutes() {
       <Route
         path="/messages"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff"]}>
             <Layout>
-              <Dashboard />
+              <Messages />
             </Layout>
           </ProtectedRoute>
         }
@@ -164,9 +173,9 @@ export function AppRoutes() {
       <Route
         path="/settings"
         element={
-          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+          <ProtectedRoute roles={["board", "principal", "system_admin", "registrar"]}>
             <Layout>
-              <Dashboard />
+              <Settings />
             </Layout>
           </ProtectedRoute>
         }
