@@ -93,7 +93,7 @@ export function AppRoutes() {
       <Route
         path="/students"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "librarian", "admin_staff"]}>
+          <ProtectedRoute roles={["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "system_admin"]}>
             <Layout>
               <Students />
             </Layout>
@@ -103,7 +103,7 @@ export function AppRoutes() {
       <Route
         path="/academics"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "registrar"]}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "registrar", "system_admin"]}>
             <Layout>
               <Academics />
             </Layout>
@@ -113,7 +113,7 @@ export function AppRoutes() {
       <Route
         path="/attendance"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "registrar", "admin_staff"]}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "registrar", "admin_staff", "system_admin"]}>
             <Layout>
               <Attendance />
             </Layout>
@@ -123,7 +123,7 @@ export function AppRoutes() {
       <Route
         path="/examinations"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "exam_controller", "hod", "teacher", "registrar"]}>
+          <ProtectedRoute roles={["board", "principal", "dean", "exam_controller", "hod", "teacher", "registrar", "system_admin"]}>
             <Layout>
               <Examinations />
             </Layout>
@@ -133,7 +133,7 @@ export function AppRoutes() {
       <Route
         path="/library"
         element={
-          <ProtectedRoute roles={["board", "principal", "librarian", "dean", "registrar", "hod"]}>
+          <ProtectedRoute roles={["board", "principal", "librarian", "dean", "registrar", "hod", "system_admin"]}>
             <Layout>
               <Library />
             </Layout>
@@ -143,7 +143,7 @@ export function AppRoutes() {
       <Route
         path="/accounts"
         element={
-          <ProtectedRoute roles={["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal"]}>
+          <ProtectedRoute roles={["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal", "system_admin"]}>
             <Layout>
               <Accounts />
             </Layout>
@@ -153,7 +153,7 @@ export function AppRoutes() {
       <Route
         path="/placement"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher"]}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "system_admin"]}>
             <Layout>
               <Placement />
             </Layout>
@@ -163,7 +163,7 @@ export function AppRoutes() {
       <Route
         path="/messages"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff"]}>
+          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff", "system_admin"]}>
             <Layout>
               <Messages />
             </Layout>
