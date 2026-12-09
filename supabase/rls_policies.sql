@@ -338,6 +338,113 @@ create policy "student_attendance_update_teacher" on public.student_attendance
     )
   );
 
+-- Mark attendance for a class + subject + date atomically.
+-- Creates the class_subjects assignment on first use (teacher optional).
+create or replace function public.mark_attendance(
+  p_class_id uuid,
+  p_subject_id uuid,
+  p_date date,
+  p_academic_year text,
+  p_records jsonb
+)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_staff_id uuid;
+  v_class_subject_id uuid;
+  v_teacher_user uuid;
+  v_count integer := 0;
+  r record;
+begin
+  if p_date is null then
+    raise exception 'Attendance date is required';
+  end if;
+  if p_academic_year is null or btrim(p_academic_year) = '' then
+    raise exception 'Academic year is required';
+  end if;
+  if p_records is null
+     or jsonb_typeof(p_records) <> 'array'
+     or jsonb_array_length(p_records) = 0 then
+    raise exception 'At least one student record is required';
+  end if;
+
+  select sf.id into v_staff_id
+  from public.staff sf
+  where sf.user_id = auth.uid()
+  limit 1;
+
+  select cs.id, sf.user_id
+    into v_class_subject_id, v_teacher_user
+  from public.class_subjects cs
+  left join public.staff sf on sf.id = cs.teacher_id
+  where cs.class_id = p_class_id
+    and cs.subject_id = p_subject_id
+    and cs.academic_year = p_academic_year
+  order by (sf.user_id = auth.uid()) desc nulls last
+  limit 1;
+
+  if not (
+    public.is_admin_role()
+    or public.is_academic_lead()
+    or (v_teacher_user is not null and v_teacher_user = auth.uid())
+    or exists (
+      select 1
+      from public.classes cl
+      join public.staff sf on sf.id = cl.class_teacher_id
+      where cl.id = p_class_id
+        and sf.user_id = auth.uid()
+    )
+  ) then
+    raise exception 'Not authorised to mark attendance for this class';
+  end if;
+
+  if v_class_subject_id is null then
+    insert into public.class_subjects
+      (class_id, subject_id, teacher_id, academic_year)
+    values
+      (p_class_id, p_subject_id, v_staff_id, p_academic_year)
+    returning id into v_class_subject_id;
+  end if;
+
+  for r in
+    select * from jsonb_to_recordset(p_records)
+      as x(student_id uuid, status text)
+  loop
+    if r.status not in ('present','absent','late','excused') then
+      raise exception 'Invalid attendance status: %', r.status;
+    end if;
+
+    if not exists (
+      select 1 from public.students s
+      where s.id = r.student_id and s.class_id = p_class_id
+    ) then
+      raise exception 'Student % is not in the selected class', r.student_id;
+    end if;
+
+    insert into public.student_attendance
+      (student_id, class_subject_id, date, status, marked_by, marked_at)
+    values
+      (r.student_id, v_class_subject_id, p_date, r.status,
+       coalesce(v_staff_id, auth.uid()), now())
+    on conflict (student_id, class_subject_id, date)
+    do update set
+      status = excluded.status,
+      marked_by = excluded.marked_by,
+      marked_at = now();
+
+    v_count := v_count + 1;
+  end loop;
+
+  return v_count;
+end;
+$$;
+
+revoke all on function public.mark_attendance(uuid, uuid, date, text, jsonb) from public;
+grant execute on function public.mark_attendance(uuid, uuid, date, text, jsonb) to authenticated;
+
 create policy "staff_attendance_select_scope" on public.staff_attendance
   for select using (
     public.is_admin_role()

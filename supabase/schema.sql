@@ -154,7 +154,7 @@ create table public.class_subjects (
   id uuid primary key default uuid_generate_v4(),
   class_id uuid references public.classes(id) on delete cascade,
   subject_id uuid references public.subjects(id) on delete cascade,
-  teacher_id uuid not null, -- references staff
+  teacher_id uuid, -- references staff; nullable until a teacher is assigned
   academic_year text not null,
   is_active boolean default true,
   created_at timestamptz default now(),
