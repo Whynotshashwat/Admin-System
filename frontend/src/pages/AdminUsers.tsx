@@ -101,6 +101,7 @@ export const AdminUsers = () => {
     "created"
   );
   const [copied, setCopied] = useState(false);
+  const [copiedPassword, setCopiedPassword] = useState(false);
 
   const [editModal, setEditModal] = useState(false);
   const [editingUser, setEditingUser] = useState<any | null>(null);
@@ -228,6 +229,17 @@ export const AdminUsers = () => {
       );
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Could not copy to the clipboard. Select and copy manually.");
+    }
+  };
+
+  const copyPassword = async () => {
+    if (!credentials) return;
+    try {
+      await navigator.clipboard.writeText(credentials.password);
+      setCopiedPassword(true);
+      window.setTimeout(() => setCopiedPassword(false), 2000);
     } catch {
       setError("Could not copy to the clipboard. Select and copy manually.");
     }
@@ -885,22 +897,37 @@ export const AdminUsers = () => {
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 Temporary password
               </p>
-              <code className="block break-all rounded-md bg-slate-900 px-3 py-2 font-mono text-sm text-white">
+              <code className="block select-all break-all rounded-md bg-slate-900 px-3 py-2 font-mono text-sm text-white">
                 {credentials.password}
               </code>
-              <Button variant="outline" size="sm" onClick={copyCredentials}>
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                    Copy email &amp; password
-                  </>
-                )}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={copyPassword}>
+                  {copiedPassword ? (
+                    <>
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Copied password
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      Copy password only
+                    </>
+                  )}
+                </Button>
+                <Button variant="outline" size="sm" onClick={copyCredentials}>
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      Copy email &amp; password
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
 
             <Alert variant="warning">
