@@ -481,7 +481,40 @@ create policy "exams_update_academic" on public.exams
 create policy "exam_subjects_select_all" on public.exam_subjects for select using (true);
 
 create policy "exam_subjects_insert_academic" on public.exam_subjects
-  for insert with check (public.is_academic_lead());
+  for insert with check (
+    public.is_academic_lead()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'exam_controller'
+    )
+  );
+
+create policy "exam_subjects_update_academic" on public.exam_subjects
+  for update using (
+    public.is_academic_lead()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'exam_controller'
+    )
+  );
+
+create policy "exam_subjects_delete_academic" on public.exam_subjects
+  for delete using (
+    public.is_academic_lead()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'exam_controller'
+    )
+  );
+
+create policy "exams_delete_academic" on public.exams
+  for delete using (
+    public.is_academic_lead()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'exam_controller'
+    )
+  );
 
 -- ------------------------------------------------------------------
 -- MARKS (privacy wall - system_admin has NO select policy)
@@ -586,6 +619,15 @@ create policy "results_insert_exam_controller" on public.results
 
 create policy "results_update_exam_controller" on public.results
   for update using (
+    public.is_admin_role()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'exam_controller'
+    )
+  );
+
+create policy "results_delete_exam_controller" on public.results
+  for delete using (
     public.is_admin_role()
     or exists (
       select 1 from public.users u
