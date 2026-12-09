@@ -25,6 +25,7 @@ export const Students = () => {
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     enrollment_no: "",
+    admission_no: "",
     roll_no: "",
     first_name: "",
     last_name: "",
@@ -111,11 +112,21 @@ export const Students = () => {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Enrollment No</label>
+                <label className="text-sm font-medium text-slate-600">Enrollment No *</label>
                 <Input
                   type="text"
+                  required
                   value={formData.enrollment_no}
                   onChange={(e) => setFormData({ ...formData, enrollment_no: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-slate-600">Admission No</label>
+                <Input
+                  type="text"
+                  placeholder="Auto-generated if left blank"
+                  value={formData.admission_no}
+                  onChange={(e) => setFormData({ ...formData, admission_no: e.target.value })}
                 />
               </div>
               <div className="flex flex-col gap-2">
@@ -197,17 +208,25 @@ export const Students = () => {
                     variant="default"
                     onClick={async () => {
                       if (!isSupabaseConfigured || !supabase) return;
+                      if (!formData.enrollment_no.trim()) {
+                        setError("Enrollment number is required");
+                        return;
+                      }
+                      setError(null);
                       try {
                         const { error: insertError } = await supabase
                           .from("students")
                           .insert([
                             {
-                              enrollment_no: formData.enrollment_no,
-                              roll_no: formData.roll_no,
-                              first_name: formData.first_name,
-                              last_name: formData.last_name,
-                              email: formData.email,
-                              parent_email: formData.parent_email,
+                              enrollment_no: formData.enrollment_no.trim(),
+                              admission_no:
+                                formData.admission_no.trim() ||
+                                `ADM-${formData.enrollment_no.trim()}`,
+                              roll_no: formData.roll_no || null,
+                              first_name: formData.first_name || null,
+                              last_name: formData.last_name || null,
+                              email: formData.email || null,
+                              parent_email: formData.parent_email || null,
                               branch_id: formData.branch_id || null,
                               semester_id: formData.semester_id || null,
                               class_id: formData.class_id || null,
@@ -219,6 +238,7 @@ export const Students = () => {
                         setShowForm(false);
                         setFormData({
                           enrollment_no: "",
+                          admission_no: "",
                           roll_no: "",
                           first_name: "",
                           last_name: "",
