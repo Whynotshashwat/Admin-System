@@ -56,10 +56,10 @@ returns boolean language sql stable security definer as $$
   from public.users where id = auth.uid();
 $$;
 
-create or replace function public.is_finance_role()
+create or replace function public.is_payroll_manager()
 returns boolean language sql stable security definer
 set search_path = public, pg_temp as $$
-  select role in ('accounts_officer','cashier')
+  select role = 'accounts_officer'
   from public.users where id = auth.uid();
 $$;
 
@@ -165,8 +165,8 @@ create policy "users_select_admin" on public.users
 create policy "users_select_academic_lead" on public.users
   for select using (public.is_academic_lead());
 
-create policy "users_select_finance" on public.users
-  for select using (public.is_finance_role());
+create policy "users_select_payroll" on public.users
+  for select using (public.is_payroll_manager());
 
 -- Only admins can insert users
 create policy "users_insert_admin" on public.users
@@ -302,7 +302,7 @@ create policy "staff_select_scope" on public.staff
     user_id = auth.uid()
     or public.is_admin_role()
     or public.is_academic_lead()
-    or public.is_finance_role()
+    or public.is_payroll_manager()
   );
 
 create policy "staff_insert_manager" on public.staff
@@ -1025,7 +1025,7 @@ grant execute on function public.record_fee_payment(uuid, numeric, text, text, t
 create policy "payroll_select_scope" on public.payroll
   for select using (
     public.is_admin_role()
-    or public.is_finance_role()
+    or public.is_payroll_manager()
     or exists (
       select 1 from public.staff sf
       where sf.id = public.payroll.staff_id
@@ -1035,23 +1035,23 @@ create policy "payroll_select_scope" on public.payroll
 
 create policy "payroll_insert_accounts" on public.payroll
   for insert with check (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   );
 
 create policy "payroll_update_accounts" on public.payroll
   for update using (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   ) with check (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   );
 
 create policy "payroll_delete_accounts" on public.payroll
   for delete using (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   );
 
--- Separation of duties: finance prepares drafts; only an administrator
--- may approve or mark payroll paid.
+-- Separation of duties: the accounts officer prepares drafts; only an
+-- administrator may approve or mark payroll paid.
 create or replace function public.guard_payroll_status()
 returns trigger
 language plpgsql

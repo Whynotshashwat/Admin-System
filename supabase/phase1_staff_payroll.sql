@@ -9,30 +9,31 @@ alter table public.staff
 
 -- 2. Helper: finance roles. SECURITY DEFINER avoids recursive RLS
 --    when a policy on public.users needs to inspect public.users.
-create or replace function public.is_finance_role()
+create or replace function public.is_payroll_manager()
 returns boolean
 language sql
 stable
 security definer
 set search_path = public, pg_temp
 as $$
-  select role in ('accounts_officer','cashier')
+  select role = 'accounts_officer'
   from public.users
   where id = auth.uid();
 $$;
 
-revoke all on function public.is_finance_role() from public;
-grant execute on function public.is_finance_role() to authenticated;
+revoke all on function public.is_payroll_manager() from public;
+grant execute on function public.is_payroll_manager() to authenticated;
 
--- 3. Staff profiles: academic leads and finance need names/emails
+-- 3. Staff profiles: academic leads and the payroll manager need names/emails
 --    for the staff directory and payroll runs.
 drop policy if exists "users_select_academic_lead" on public.users;
 create policy "users_select_academic_lead" on public.users
   for select using (public.is_academic_lead());
 
 drop policy if exists "users_select_finance" on public.users;
-create policy "users_select_finance" on public.users
-  for select using (public.is_finance_role());
+drop policy if exists "users_select_payroll" on public.users;
+create policy "users_select_payroll" on public.users
+  for select using (public.is_payroll_manager());
 
 -- 4. Staff directory policies.
 --    Fixes the old "id = auth.uid()" check (should be user_id) and
@@ -43,7 +44,7 @@ create policy "staff_select_scope" on public.staff
     user_id = auth.uid()
     or public.is_admin_role()
     or public.is_academic_lead()
-    or public.is_finance_role()
+    or public.is_payroll_manager()
   );
 
 drop policy if exists "staff_insert_admin" on public.staff;
@@ -62,13 +63,13 @@ create policy "staff_update_manager" on public.staff
 create policy "staff_delete_manager" on public.staff
   for delete using (public.is_user_manager());
 
--- 5. Payroll: admin + finance can create/edit/delete; staff still see
---    their own payslips through the existing self clause.
+-- 5. Payroll: admin + the accounts officer can create/edit/delete; staff
+--    still see their own payslips through the self clause.
 drop policy if exists "payroll_select_scope" on public.payroll;
 create policy "payroll_select_scope" on public.payroll
   for select using (
     public.is_admin_role()
-    or public.is_finance_role()
+    or public.is_payroll_manager()
     or exists (
       select 1 from public.staff sf
       where sf.id = public.payroll.staff_id
@@ -79,21 +80,21 @@ create policy "payroll_select_scope" on public.payroll
 drop policy if exists "payroll_insert_accounts" on public.payroll;
 create policy "payroll_insert_accounts" on public.payroll
   for insert with check (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   );
 
 drop policy if exists "payroll_update_accounts" on public.payroll;
 create policy "payroll_update_accounts" on public.payroll
   for update using (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   ) with check (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   );
 
 drop policy if exists "payroll_delete_accounts" on public.payroll;
 create policy "payroll_delete_accounts" on public.payroll
   for delete using (
-    public.is_admin_role() or public.is_finance_role()
+    public.is_admin_role() or public.is_payroll_manager()
   );
 
 -- 6. Leave types had RLS enabled with no policies, so the leave form
@@ -127,8 +128,8 @@ values
   ('Earned Leave', 15, false, true)
 on conflict (name) do nothing;
 
--- 9. Separation of duties: finance can prepare drafts, but only an
---    administrator can approve or mark payroll as paid.
+-- 9. Separation of duties: the accounts officer can prepare drafts, but
+--    only an administrator can approve or mark payroll as paid.
 create or replace function public.guard_payroll_status()
 returns trigger
 language plpgsql
@@ -158,3 +159,6 @@ create trigger payroll_guard_status
 -- 10. Helpful index for payroll period lookups.
 create index if not exists payroll_period_idx
   on public.payroll (year desc, month desc);
+
+-- Clean up the helper name used by an earlier draft of this patch.
+drop function if exists public.is_finance_role();
