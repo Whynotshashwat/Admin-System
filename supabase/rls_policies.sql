@@ -44,6 +44,12 @@ returns boolean language sql stable security definer as $$
   from public.users where id = auth.uid();
 $$;
 
+create or replace function public.is_placement_manager()
+returns boolean language sql stable security definer as $$
+  select role in ('board','principal','vice_principal','dean','hod','registrar','system_admin')
+  from public.users where id = auth.uid();
+$$;
+
 -- Parent self-registration: link the signed-in parent to a student by
 -- enrollment number. SECURITY DEFINER so the parent does not need read
 -- access to the students table before the link exists.
@@ -1133,8 +1139,32 @@ create policy "placement_applications_insert_own" on public.placement_applicatio
     )
   );
 
+create policy "placement_applications_insert_manager" on public.placement_applications
+  for insert with check (public.is_placement_manager());
+
+create policy "placement_applications_update_manager" on public.placement_applications
+  for update using (public.is_placement_manager());
+
+create policy "placement_applications_delete_manager" on public.placement_applications
+  for delete using (public.is_placement_manager());
+
 create policy "placement_companies_insert_admin" on public.placement_companies
-  for insert with check (public.is_admin_role());
+  for insert with check (public.is_placement_manager());
+
+create policy "placement_companies_update_admin" on public.placement_companies
+  for update using (public.is_placement_manager());
+
+create policy "placement_companies_delete_admin" on public.placement_companies
+  for delete using (public.is_placement_manager());
+
+create policy "placement_drives_insert_manager" on public.placement_drives
+  for insert with check (public.is_placement_manager());
+
+create policy "placement_drives_update_manager" on public.placement_drives
+  for update using (public.is_placement_manager());
+
+create policy "placement_drives_delete_manager" on public.placement_drives
+  for delete using (public.is_placement_manager());
 
 create policy "assets_select_all" on public.assets for select using (true);
 
