@@ -38,6 +38,12 @@ returns boolean language sql stable security definer as $$
   select is_active = true and status = 'active' from public.users where id = auth.uid();
 $$;
 
+create or replace function public.is_library_manager()
+returns boolean language sql stable security definer as $$
+  select role in ('board','principal','registrar','librarian','system_admin')
+  from public.users where id = auth.uid();
+$$;
+
 -- Parent self-registration: link the signed-in parent to a student by
 -- enrollment number. SECURITY DEFINER so the parent does not need read
 -- access to the students table before the link exists.
@@ -641,63 +647,182 @@ create policy "results_delete_exam_controller" on public.results
 create policy "library_books_select_all" on public.library_books for select using (true);
 
 create policy "library_books_insert_librarian" on public.library_books
-  for insert with check (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-  );
+  for insert with check (public.is_library_manager());
 
 create policy "library_books_update_librarian" on public.library_books
-  for update using (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-  );
+  for update using (public.is_library_manager());
+
+create policy "library_books_delete_librarian" on public.library_books
+  for delete using (public.is_library_manager());
+
+create policy "library_members_select_scope" on public.library_members
+  for select using (public.is_library_manager() or user_id = auth.uid());
+
+create policy "library_members_insert_scope" on public.library_members
+  for insert with check (public.is_library_manager());
+
+create policy "library_members_update_scope" on public.library_members
+  for update using (public.is_library_manager());
+
+create policy "library_members_delete_scope" on public.library_members
+  for delete using (public.is_library_manager());
 
 create policy "library_transactions_select_scope" on public.library_transactions
   for select using (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-    or exists (
-      select 1 from public.student_parent sp
-      where sp.student_id = (
-        select s.id from public.students s where s.user_id = (
-          select id from public.library_members lm where lm.id = public.library_transactions.member_id
-        )
-      )
-        and sp.parent_user_id = auth.uid()
-    )
+    public.is_library_manager()
     or exists (
       select 1 from public.library_members lm
       where lm.id = public.library_transactions.member_id
         and lm.user_id = auth.uid()
     )
+    or exists (
+      select 1
+      from public.student_parent sp
+      join public.students s on s.id = sp.student_id
+      join public.library_members lm on lm.user_id = s.user_id
+      where lm.id = public.library_transactions.member_id
+        and sp.parent_user_id = auth.uid()
+    )
   );
 
 create policy "library_transactions_insert_librarian" on public.library_transactions
-  for insert with check (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-  );
+  for insert with check (public.is_library_manager());
 
 create policy "library_transactions_update_librarian" on public.library_transactions
-  for update using (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'librarian'
-    )
-  );
+  for update using (public.is_library_manager());
+
+-- Issue a book atomically: validates availability/membership, writes the
+-- transaction and decrements available copies in one operation.
+create or replace function public.issue_book(
+  p_book_id uuid,
+  p_member_id uuid,
+  p_due_date date
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_book public.library_books%rowtype;
+  v_member public.library_members%rowtype;
+  v_staff_id uuid;
+  v_txn_id uuid;
+begin
+  if p_due_date is null then
+    raise exception 'Due date is required';
+  end if;
+  if p_due_date < current_date then
+    raise exception 'Due date cannot be in the past';
+  end if;
+  if not public.is_library_manager() then
+    raise exception 'Not authorised to issue books';
+  end if;
+
+  select * into v_book
+  from public.library_books
+  where id = p_book_id
+  for update;
+
+  if not found then
+    raise exception 'Book not found';
+  end if;
+  if v_book.is_active = false then
+    raise exception 'This book is inactive';
+  end if;
+  if v_book.available_copies <= 0 then
+    raise exception 'No copies of this book are available';
+  end if;
+
+  select * into v_member
+  from public.library_members
+  where id = p_member_id;
+
+  if not found then
+    raise exception 'Member not found';
+  end if;
+  if v_member.is_active = false then
+    raise exception 'This membership is inactive';
+  end if;
+
+  select sf.id into v_staff_id
+  from public.staff sf
+  where sf.user_id = auth.uid()
+  limit 1;
+
+  insert into public.library_transactions
+    (book_id, member_id, issue_date, due_date, status, fine_amount, fine_paid, issued_by)
+  values
+    (p_book_id, p_member_id, current_date, p_due_date, 'issued', 0, false, v_staff_id)
+  returning id into v_txn_id;
+
+  update public.library_books
+  set available_copies = available_copies - 1,
+      updated_at = now()
+  where id = p_book_id;
+
+  return v_txn_id;
+end;
+$$;
+
+revoke all on function public.issue_book(uuid, uuid, date) from public;
+grant execute on function public.issue_book(uuid, uuid, date) to authenticated;
+
+-- Return a book atomically: marks the transaction returned, sets the fine
+-- (auto-calculated at 5/day when omitted) and restores availability.
+create or replace function public.return_book(
+  p_transaction_id uuid,
+  p_fine_amount numeric default null
+)
+returns numeric
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_txn public.library_transactions%rowtype;
+  v_fine numeric(8,2);
+begin
+  if not public.is_library_manager() then
+    raise exception 'Not authorised to return books';
+  end if;
+
+  select * into v_txn
+  from public.library_transactions
+  where id = p_transaction_id
+  for update;
+
+  if not found then
+    raise exception 'Transaction not found';
+  end if;
+  if v_txn.status = 'returned' then
+    raise exception 'This book has already been returned';
+  end if;
+
+  if p_fine_amount is null then
+    v_fine := greatest(0, (current_date - v_txn.due_date)) * 5;
+  else
+    v_fine := greatest(0, p_fine_amount);
+  end if;
+
+  update public.library_transactions
+  set return_date = current_date,
+      status = 'returned',
+      fine_amount = v_fine,
+      updated_at = now()
+  where id = p_transaction_id;
+
+  update public.library_books b
+  set available_copies = least(b.total_copies, b.available_copies + 1),
+      updated_at = now()
+  where b.id = v_txn.book_id;
+
+  return v_fine;
+end;
+$$;
+
+revoke all on function public.return_book(uuid, numeric) from public;
+grant execute on function public.return_book(uuid, numeric) to authenticated;
 
 -- ------------------------------------------------------------------
 -- FEES / FINANCE
