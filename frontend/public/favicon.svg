@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CollegeSys">
+  <rect width="64" height="64" rx="12" fill="#0c1c2c"/>
+  <path d="M10 25.5 32 16l22 9.5L32 35 10 25.5Z" fill="#f2c14e"/>
+  <path d="M18 30.5V41c0 4.4 6.3 8 14 8s14-3.6 14-8V30.5l-14 6.1-14-6.1Z" fill="#f8fafc"/>
+  <path d="M52 27v13" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="52" cy="43" r="3" fill="#f2c14e"/>
+</svg>

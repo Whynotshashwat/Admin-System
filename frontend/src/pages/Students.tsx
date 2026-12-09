@@ -24,6 +24,7 @@ export const Students = () => {
   const [branches, setBranches] = useState<any[]>([]);
   const [semesters, setSemesters] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
+  const [studentUsers, setStudentUsers] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -35,6 +36,7 @@ export const Students = () => {
     last_name: "",
     email: "",
     parent_email: "",
+    user_id: "",
     branch_id: "",
     semester_id: "",
     class_id: "",
@@ -80,13 +82,23 @@ export const Students = () => {
         if (!branchRes.error) setBranches(branchRes.data || []);
         if (!semesterRes.error) setSemesters(semesterRes.data || []);
         if (!classRes.error) setClasses(classRes.data || []);
+
+        if (canManage) {
+          const { data: userData } = await supabase
+            .from("users")
+            .select("id, email, first_name, last_name")
+            .eq("role", "student")
+            .eq("is_active", true)
+            .order("email");
+          setStudentUsers(userData || []);
+        }
       } catch (err) {
         // Reference data is optional — never block the page on it.
         console.warn("Failed to load academic reference data:", err);
       }
     };
     loadReferenceData();
-  }, [isSupabaseConfigured, supabase]);
+  }, [isSupabaseConfigured, supabase, canManage]);
 
   if (isLoading) {
     return (
@@ -108,6 +120,15 @@ export const Students = () => {
       </div>
     );
   }
+
+  const linkedStudentUserIds = new Set(
+    students.map((student) => student.user_id).filter(Boolean)
+  );
+  const availableStudentUsers = studentUsers.filter(
+    (studentUser) =>
+      !linkedStudentUserIds.has(studentUser.id) ||
+      studentUser.id === formData.user_id
+  );
 
   const filteredStudents = students.filter((s) =>
     `${s.enrollment_no} ${s.roll_no} ${s.first_name} ${s.last_name} ${s.email} ${s.parent_email}`
@@ -197,6 +218,28 @@ export const Students = () => {
                   placeholder="parent@email.com"
                 />
               </div>
+              <Select
+                label="Login account (optional)"
+                value={formData.user_id}
+                helper={
+                  studentUsers.length === 0
+                    ? "Create a student login under User Management first"
+                    : availableStudentUsers.length === 0
+                      ? "All student logins are already linked"
+                      : "Link this record to an existing student login"
+                }
+                onChange={(e) =>
+                  setFormData({ ...formData, user_id: e.target.value })
+                }
+              >
+                <option value="">Not linked</option>
+                {availableStudentUsers.map((studentUser) => (
+                  <option key={studentUser.id} value={studentUser.id}>
+                    {studentUser.first_name} {studentUser.last_name} (
+                    {studentUser.email})
+                  </option>
+                ))}
+              </Select>
               <Select
                 label="Branch"
                 value={formData.branch_id}
@@ -309,6 +352,7 @@ export const Students = () => {
                               last_name: formData.last_name || null,
                               email: formData.email || null,
                               parent_email: formData.parent_email || null,
+                              user_id: formData.user_id || null,
                               branch_id: formData.branch_id || null,
                               semester_id: formData.semester_id || null,
                               class_id: formData.class_id || null,
@@ -326,6 +370,7 @@ export const Students = () => {
                           last_name: "",
                           email: "",
                           parent_email: "",
+                          user_id: "",
                           branch_id: "",
                           semester_id: "",
                           class_id: "",

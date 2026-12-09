@@ -93,7 +93,7 @@ export const Dashboard = () => {
           const pendingCount = fees?.filter(f => Number(f.paid_amount) < Number(f.amount)).length || 0;
 
           stats.push(
-            { title: "Fee Collection", value: `₹${(totalPaid / 100000).toFixed(2)}L`, delta: `${Math.round((totalPaid / totalFees) * 100)}% collected`, icon: CreditCard, color: "primary" },
+            { title: "Fee Collection", value: `₹${(totalPaid / 100000).toFixed(2)}L`, delta: totalFees > 0 ? `${Math.round((totalPaid / totalFees) * 100)}% collected` : "No fee records", icon: CreditCard, color: "primary" },
             { title: "Pending Dues", value: `₹${((totalFees - totalPaid) / 100000).toFixed(2)}L`, delta: `${pendingCount} students`, icon: AlertCircle, color: "danger" },
             { title: "Scholarships", value: "—", delta: "View scholarships", icon: CheckCircle, color: "success" }
           );
@@ -117,30 +117,43 @@ export const Dashboard = () => {
         }
 
         if (isStudent) {
-          // Student's own attendance
-          const { data: myAttendance } = await supabase
-            .from("student_attendance")
-            .select("status")
-            .eq("student_id", user.id);
+          const { data: studentRecord } = await supabase
+            .from("students")
+            .select("id")
+            .eq("user_id", user.id)
+            .limit(1)
+            .maybeSingle();
 
-          const total = myAttendance?.length || 0;
-          const present = myAttendance?.filter(a => a.status === "present").length || 0;
-          const attendancePct = total > 0 ? Math.round((present / total) * 100) : 0;
+          if (studentRecord) {
+            const { data: myAttendance } = await supabase
+              .from("student_attendance")
+              .select("status")
+              .eq("student_id", studentRecord.id);
 
-          // Student's fee status
-          const { data: myFees } = await supabase
-            .from("fees")
-            .select("amount, paid_amount")
-            .eq("student_id", user.id);
+            const total = myAttendance?.length || 0;
+            const present = myAttendance?.filter(a => a.status === "present").length || 0;
+            const attendancePct = total > 0 ? Math.round((present / total) * 100) : 0;
 
-          const totalFee = myFees?.reduce((sum, f) => sum + Number(f.amount), 0) || 0;
-          const totalPaid = myFees?.reduce((sum, f) => sum + Number(f.paid_amount), 0) || 0;
+            const { data: myFees } = await supabase
+              .from("fees")
+              .select("amount, paid_amount")
+              .eq("student_id", studentRecord.id);
 
-          stats.push(
-            { title: "My Attendance", value: `${attendancePct}%`, delta: total > 0 ? `${total} records` : "No records", icon: CheckCircle, color: attendancePct >= 75 ? "success" : "danger" },
-            { title: "Fee Dues", value: `₹${((totalFee - totalPaid) / 100000).toFixed(2)}L`, delta: totalPaid >= totalFee ? "cleared" : "pending", icon: CreditCard, color: totalPaid >= totalFee ? "success" : "warning" },
-            { title: "Pending Results", value: "—", delta: "Check results", icon: AlertCircle, color: "warning" as any }
-          );
+            const totalFee = myFees?.reduce((sum, f) => sum + Number(f.amount), 0) || 0;
+            const totalPaid = myFees?.reduce((sum, f) => sum + Number(f.paid_amount), 0) || 0;
+
+            stats.push(
+              { title: "My Attendance", value: `${attendancePct}%`, delta: total > 0 ? `${total} records` : "No records", icon: CheckCircle, color: attendancePct >= 75 ? "success" : "danger" },
+              { title: "Fee Dues", value: `₹${((totalFee - totalPaid) / 100000).toFixed(2)}L`, delta: totalPaid >= totalFee ? "cleared" : "pending", icon: CreditCard, color: totalPaid >= totalFee ? "success" : "warning" },
+              { title: "Pending Results", value: "—", delta: "Check results", icon: AlertCircle, color: "warning" as any }
+            );
+          } else {
+            stats.push(
+              { title: "My Attendance", value: "—", delta: "Student record not linked", icon: CheckCircle, color: "primary" },
+              { title: "Fee Dues", value: "—", delta: "Student record not linked", icon: CreditCard, color: "warning" },
+              { title: "Pending Results", value: "—", delta: "Check results", icon: AlertCircle, color: "warning" as any }
+            );
+          }
         }
 
         if (stats.length === 0) {

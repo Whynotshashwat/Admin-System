@@ -70,18 +70,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   setUserState(profile);
                 }
               } else if (mounted) {
-                // Profile doesn't exist yet - create minimal user
-                setUserState({
-                  id: session.user.id,
-                  email: session.user.email || "",
-                  first_name: session.user.user_metadata?.first_name || "User",
-                  last_name: session.user.user_metadata?.last_name || "",
-                  role: undefined,
-                  is_active: true,
-                  email_verified: !!session.user.email_confirmed_at,
-                  created_at: session.user.created_at || new Date().toISOString(),
-                  updated_at: new Date().toISOString(),
-                });
+                // A login without a profile cannot be authorised anywhere in the app.
+                if (supabase) await supabase.auth.signOut();
+                setUserState(null);
+                setAuthError(
+                  "Your account has no profile yet. Please contact the administration."
+                );
               }
             } catch (err) {
               console.warn("Profile fetch failed:", err);
@@ -118,17 +112,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   setUserState(profile);
                 }
               } else if (mounted) {
-                setUserState({
-                  id: authUser.id,
-                  email: authUser.email || "",
-                  first_name: authUser.user_metadata?.first_name || "User",
-                  last_name: authUser.user_metadata?.last_name || "",
-                  role: undefined,
-                  is_active: true,
-                  email_verified: !!authUser.email_confirmed_at,
-                  created_at: authUser.created_at || new Date().toISOString(),
-                  updated_at: new Date().toISOString(),
-                });
+                setUserState(null);
+                setAuthError(
+                  "Your account has no profile yet. Please contact the administration."
+                );
+                // Never call an auth method synchronously from this callback:
+                // Supabase holds its auth lock while notifying subscribers.
+                window.setTimeout(() => {
+                  void supabase?.auth.signOut();
+                }, 0);
               }
             } catch (err) {
               console.warn("Profile fetch on auth change failed:", err);
