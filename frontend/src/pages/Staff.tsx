@@ -1018,7 +1018,7 @@ export const Staff = () => {
                             <TableCell>
                               <div className="flex flex-wrap items-center gap-1">
                                 {canManagePayroll &&
-                                  row.status !== "paid" && (
+                                  row.status === "draft" && (
                                     <Button
                                       variant="ghost"
                                       size="icon-sm"
@@ -1044,7 +1044,7 @@ export const Staff = () => {
                                       Approve
                                     </Button>
                                   )}
-                                {canManagePayroll &&
+                                {canApprovePayroll &&
                                   row.status === "approved" && (
                                     <Button
                                       size="sm"

@@ -127,6 +127,34 @@ values
   ('Earned Leave', 15, false, true)
 on conflict (name) do nothing;
 
--- 9. Helpful index for payroll period lookups.
+-- 9. Separation of duties: finance can prepare drafts, but only an
+--    administrator can approve or mark payroll as paid.
+create or replace function public.guard_payroll_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not public.is_admin_role() then
+    if tg_op = 'INSERT' and new.status <> 'draft' then
+      raise exception 'New payroll entries must start as drafts';
+    end if;
+    if tg_op = 'UPDATE'
+       and new.status is distinct from old.status
+       and new.status in ('approved', 'paid') then
+      raise exception 'Only an administrator can approve or mark payroll paid';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists payroll_guard_status on public.payroll;
+create trigger payroll_guard_status
+  before insert or update on public.payroll
+  for each row execute function public.guard_payroll_status();
+
+-- 10. Helpful index for payroll period lookups.
 create index if not exists payroll_period_idx
   on public.payroll (year desc, month desc);
