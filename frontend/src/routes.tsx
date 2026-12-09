@@ -7,6 +7,7 @@ import { Dashboard } from "@/pages/Dashboard";
 import { Debug } from "@/pages/Debug";
 import { NotFound } from "@/pages/NotFound";
 import { Students } from "@/pages/Students";
+import { Staff } from "@/pages/Staff";
 import { Academics } from "@/pages/Academics";
 import { Attendance } from "@/pages/Attendance";
 import { Examinations } from "@/pages/Examinations";
@@ -101,6 +102,32 @@ export function AppRoutes() {
           <ProtectedRoute roles={["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "system_admin"]}>
             <Layout>
               <Students />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff"
+        element={
+          <ProtectedRoute
+            roles={[
+              "board",
+              "principal",
+              "vice_principal",
+              "dean",
+              "registrar",
+              "hod",
+              "teacher",
+              "exam_controller",
+              "accounts_officer",
+              "cashier",
+              "librarian",
+              "admin_staff",
+              "system_admin",
+            ]}
+          >
+            <Layout>
+              <Staff />
             </Layout>
           </ProtectedRoute>
         }

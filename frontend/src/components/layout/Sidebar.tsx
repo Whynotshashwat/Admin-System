@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Users,
   GraduationCap,
+  IdCard,
   BookOpen,
   Calendar,
   FileText,
@@ -32,6 +33,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["board", "principal", "dean", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "registrar", "exam_controller", "vice_principal", "system_admin"] },
   { label: "Students", href: "/students", icon: Users, roles: ["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "admin_staff", "librarian", "system_admin"] },
+  { label: "Staff", href: "/staff", icon: IdCard, roles: ["board", "principal", "vice_principal", "dean", "registrar", "hod", "teacher", "exam_controller", "accounts_officer", "cashier", "librarian", "admin_staff", "system_admin"] },
   { label: "Academics", href: "/academics", icon: GraduationCap, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "system_admin"] },
   { label: "Attendance", href: "/attendance", icon: Calendar, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "admin_staff", "system_admin"] },
   { label: "Examinations", href: "/examinations", icon: FileText, roles: ["board", "principal", "dean", "exam_controller", "hod", "teacher", "registrar", "system_admin"] },
@@ -46,6 +48,7 @@ const NAV_ITEMS: NavItem[] = [
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/students": "Students",
+  "/staff": "Staff & Payroll",
   "/academics": "Academics",
   "/attendance": "Attendance",
   "/examinations": "Examinations",

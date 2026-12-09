@@ -197,6 +197,7 @@ create table public.staff (
   phone text,
   emergency_contact text,
   salary_scale text,
+  basic_salary numeric(10,2) not null default 0,
   is_active boolean default true,
   created_at timestamptz default now(),
   updated_at timestamptz default now()

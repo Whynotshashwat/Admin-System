@@ -56,6 +56,13 @@ returns boolean language sql stable security definer as $$
   from public.users where id = auth.uid();
 $$;
 
+create or replace function public.is_finance_role()
+returns boolean language sql stable security definer
+set search_path = public, pg_temp as $$
+  select role in ('accounts_officer','cashier')
+  from public.users where id = auth.uid();
+$$;
+
 -- Parent self-registration: link the signed-in parent to a student by
 -- enrollment number. SECURITY DEFINER so the parent does not need read
 -- access to the students table before the link exists.
@@ -152,6 +159,14 @@ create policy "users_select_own" on public.users
 -- Admins can see all users
 create policy "users_select_admin" on public.users
   for select using (public.is_user_manager());
+
+-- Academic leads and finance can see staff profiles for the directory
+-- and payroll runs.
+create policy "users_select_academic_lead" on public.users
+  for select using (public.is_academic_lead());
+
+create policy "users_select_finance" on public.users
+  for select using (public.is_finance_role());
 
 -- Only admins can insert users
 create policy "users_insert_admin" on public.users
@@ -284,16 +299,21 @@ create policy "timetable_update_academic" on public.timetable_entries
 -- ------------------------------------------------------------------
 create policy "staff_select_scope" on public.staff
   for select using (
-    id = auth.uid() or
-    public.is_admin_role() or
-    public.is_academic_lead()
+    user_id = auth.uid()
+    or public.is_admin_role()
+    or public.is_academic_lead()
+    or public.is_finance_role()
   );
 
-create policy "staff_insert_admin" on public.staff
-  for insert with check (public.is_admin_role());
+create policy "staff_insert_manager" on public.staff
+  for insert with check (public.is_user_manager());
 
-create policy "staff_update_admin" on public.staff
-  for update using (public.is_admin_role());
+create policy "staff_update_manager" on public.staff
+  for update using (public.is_user_manager())
+  with check (public.is_user_manager());
+
+create policy "staff_delete_manager" on public.staff
+  for delete using (public.is_user_manager());
 
 -- ------------------------------------------------------------------
 -- STUDENTS
@@ -1005,10 +1025,7 @@ grant execute on function public.record_fee_payment(uuid, numeric, text, text, t
 create policy "payroll_select_scope" on public.payroll
   for select using (
     public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'accounts_officer'
-    )
+    or public.is_finance_role()
     or exists (
       select 1 from public.staff sf
       where sf.id = public.payroll.staff_id
@@ -1018,25 +1035,31 @@ create policy "payroll_select_scope" on public.payroll
 
 create policy "payroll_insert_accounts" on public.payroll
   for insert with check (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'accounts_officer'
-    )
+    public.is_admin_role() or public.is_finance_role()
   );
 
 create policy "payroll_update_accounts" on public.payroll
   for update using (
-    public.is_admin_role()
-    or exists (
-      select 1 from public.users u
-      where u.id = auth.uid() and u.role = 'accounts_officer'
-    )
+    public.is_admin_role() or public.is_finance_role()
+  ) with check (
+    public.is_admin_role() or public.is_finance_role()
+  );
+
+create policy "payroll_delete_accounts" on public.payroll
+  for delete using (
+    public.is_admin_role() or public.is_finance_role()
   );
 
 -- ------------------------------------------------------------------
 -- LEAVE APPLICATIONS
 -- ------------------------------------------------------------------
+create policy "leave_types_select_all" on public.leave_types
+  for select using (auth.uid() is not null);
+
+create policy "leave_types_manage_admin" on public.leave_types
+  for all using (public.is_admin_role())
+  with check (public.is_admin_role());
+
 create policy "leave_applications_select_scope" on public.leave_applications
   for select using (
     public.leave_applications.user_id = auth.uid()
@@ -1052,6 +1075,13 @@ create policy "leave_applications_update_approver" on public.leave_applications
     public.is_admin_role()
     or public.is_academic_lead()
   );
+
+create policy "leave_applications_update_own_pending" on public.leave_applications
+  for update using (user_id = auth.uid() and status = 'pending')
+  with check (user_id = auth.uid() and status = 'pending');
+
+create policy "leave_applications_delete_own_pending" on public.leave_applications
+  for delete using (user_id = auth.uid() and status = 'pending');
 
 -- ------------------------------------------------------------------
 -- NOTICES
