@@ -57,12 +57,12 @@ function DefaultErrorFallback({
   resetError: () => void;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
       <Card padded={false} className="w-full max-w-md shadow-lg">
         <div className="p-8">
           <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="h-6 w-6 text-danger-500" />
-            <h2 className="text-xl font-semibold serif text-slate-900">
+            <AlertTriangle className="h-6 w-6 text-state-danger" />
+            <h2 className="text-xl font-semibold serif text-fg">
               Something went wrong
             </h2>
           </div>
@@ -80,7 +80,7 @@ function DefaultErrorFallback({
               Go to login
             </Button>
           </div>
-          <div className="mt-4 text-xs text-slate-500">
+          <div className="mt-4 text-xs text-fg-subtle">
             {error.stack?.split("\n").slice(0, 3).join("\n") || ""}
           </div>
         </div>

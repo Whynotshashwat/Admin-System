@@ -23,16 +23,16 @@ function variantStyles(variant: ButtonProps["variant"]) {
     case "destructive":
       return "bg-danger-600 text-white shadow-sm hover:bg-danger-700 active:bg-danger-800";
     case "outline":
-      return "border border-slate-300 bg-white text-slate-700 shadow-xs hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100";
+      return "border border-line-strong bg-surface-raised text-fg shadow-xs hover:border-state-primary-border hover:bg-surface-sunken active:bg-surface-muted";
     case "secondary":
-      return "border border-slate-200 bg-slate-100 text-slate-800 shadow-xs hover:bg-slate-200 active:bg-slate-300";
+      return "border border-line bg-surface-muted text-fg shadow-xs hover:bg-surface-muted active:bg-line-strong";
     case "ghost":
-      return "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200";
+      return "text-fg-muted hover:bg-surface-muted hover:text-fg active:bg-surface-muted";
     case "link":
-      return "bg-transparent text-primary-700 underline-offset-4 hover:underline";
+      return "bg-transparent text-state-primary underline-offset-4 hover:underline";
     case "default":
     default:
-      return "bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:bg-primary-900";
+      return "bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:bg-primary-900 dark:bg-primary-500 dark:text-primary-950 dark:hover:bg-primary-400 dark:hover:text-primary-950 dark:active:bg-primary-600 dark:active:text-white";
   }
 }
 

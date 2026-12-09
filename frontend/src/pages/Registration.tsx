@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { supabase } from "@/lib/supabase";
@@ -87,12 +88,12 @@ export const Registration = () => {
 
   if (!isSupabaseReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md shadow-lg">
           <CardHeader className="pt-8">
             <div className="flex items-center gap-2 mb-4">
-              <ShieldCheck className="h-6 w-6 text-warning-500" />
-              <h2 className="text-xl font-semibold serif text-slate-900">
+              <ShieldCheck className="h-6 w-6 text-state-warning" />
+              <h2 className="text-xl font-semibold serif text-fg">
                 Configuration Missing
               </h2>
             </div>
@@ -103,12 +104,12 @@ export const Registration = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="pb-6">
-            <div className="bg-slate-50 rounded-lg p-4 text-sm text-slate-700">
+            <div className="bg-surface-sunken rounded-lg p-4 text-sm text-fg">
               Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Render
               environment variables and redeploy.
             </div>
           </CardContent>
-          <CardFooter className="pt-6 border-t border-slate-100">
+          <CardFooter className="pt-6 border-t border-line">
             <Button variant="outline" onClick={() => window.location.reload()}>
               Retry after config
             </Button>
@@ -120,12 +121,15 @@ export const Registration = () => {
 
   if (step === "register") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="relative flex min-h-screen items-center justify-center bg-surface px-4">
+        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+          <ThemeToggle />
+        </div>
         <Card padded={false} className="w-full max-w-md shadow-lg">
           <CardHeader className="pt-8">
             <div className="flex items-center gap-2 mb-4">
-              <ShieldCheck className="h-6 w-6 text-primary-900" />
-              <h2 className="text-xl font-semibold serif text-primary-900">
+              <ShieldCheck className="h-6 w-6 text-fg" />
+              <h2 className="text-xl font-semibold serif text-fg">
                 Parent Registration
               </h2>
             </div>
@@ -177,13 +181,13 @@ export const Registration = () => {
                   }
                   placeholder="e.g., ENR12345"
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   Your account will be linked to your child's records.
                 </p>
               </div>
             </form>
           </CardContent>
-          <CardFooter className="pt-6 border-t border-slate-100">
+          <CardFooter className="pt-6 border-t border-line">
             <div className="flex w-full items-center justify-between gap-2">
               <Button
                 variant="outline"
@@ -206,12 +210,12 @@ export const Registration = () => {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
       <Card padded={false} className="w-full max-w-md shadow-lg text-center">
         <CardHeader className="pt-8">
           <div className="flex items-center gap-2 mb-4">
-            <ShieldCheck className="h-6 w-6 text-success-600" />
-            <h2 className="text-xl font-semibold serif text-slate-900">
+            <ShieldCheck className="h-6 w-6 text-state-success" />
+            <h2 className="text-xl font-semibold serif text-fg">
               Account Created
             </h2>
           </div>
@@ -222,7 +226,7 @@ export const Registration = () => {
             You can sign in now.
           </CardDescription>
         </CardHeader>
-        <CardFooter className="pt-6 border-t border-slate-100">
+        <CardFooter className="pt-6 border-t border-line">
           <Button variant="default" onClick={() => (window.location.href = "/login")}>
             Go to Login
           </Button>

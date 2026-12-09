@@ -196,21 +196,21 @@ export const Attendance = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view attendance.
             </p>
           </div>
@@ -300,7 +300,7 @@ export const Attendance = () => {
                     <TableRow key={record.id}>
                       <TableCell>{record.date}</TableCell>
                       <TableCell>
-                        <div className="font-medium text-slate-900">
+                        <div className="font-medium text-fg">
                           {studentName(record.students)}
                         </div>
                       </TableCell>
@@ -413,9 +413,9 @@ export const Attendance = () => {
           <div className="space-y-3 sm:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-medium text-slate-700">Students</p>
+                <p className="text-sm font-medium text-fg">Students</p>
                 {selectedClass && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-subtle">
                     {classStudents.length} student
                     {classStudents.length === 1 ? "" : "s"} in class{" "}
                     {selectedClass.name}
@@ -443,7 +443,7 @@ export const Attendance = () => {
             </div>
 
             {!markForm.class_id ? (
-              <p className="rounded-md border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">
+              <p className="rounded-md border border-dashed border-line-strong px-4 py-6 text-center text-sm text-fg-subtle">
                 Select a class to load its students.
               </p>
             ) : classStudents.length === 0 ? (
@@ -452,17 +452,17 @@ export const Attendance = () => {
                 Students page first.
               </Alert>
             ) : (
-              <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200">
+              <div className="max-h-72 divide-y divide-line overflow-y-auto rounded-md border border-line">
                 {classStudents.map((student) => (
                   <div
                     key={student.id}
                     className="flex items-center justify-between gap-3 px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-800">
+                      <p className="truncate text-sm font-medium text-fg">
                         {studentName(student)}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-fg-subtle">
                         {student.enrollment_no}
                       </p>
                     </div>
@@ -477,7 +477,7 @@ export const Attendance = () => {
                           [student.id]: e.target.value,
                         })
                       }
-                      className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 shadow-xs focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                      className="h-8 rounded-md border border-line-strong bg-surface-raised px-2 text-xs text-fg shadow-xs focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
                     >
                       {ATTENDANCE_STATUSES.map((status) => (
                         <option key={status} value={status}>

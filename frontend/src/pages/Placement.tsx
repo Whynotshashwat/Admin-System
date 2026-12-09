@@ -482,21 +482,21 @@ export const Placement = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view placement.
             </p>
           </div>
@@ -655,11 +655,11 @@ export const Placement = () => {
                     filteredCompanies.map((company) => (
                       <TableRow key={company.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {company.name}
                           </span>
                           {company.website && (
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-fg-subtle">
                               {company.website}
                             </p>
                           )}
@@ -690,7 +690,7 @@ export const Placement = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Delete"
                                 aria-label={`Delete ${company.name}`}
                                 onClick={() => deleteCompany(company)}
@@ -753,7 +753,7 @@ export const Placement = () => {
                     filteredDrives.map((drive) => (
                       <TableRow key={drive.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {drive.placement_companies?.name || "—"}
                           </span>
                         </TableCell>
@@ -784,7 +784,7 @@ export const Placement = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Delete"
                                 aria-label={`Delete ${drive.job_role}`}
                                 onClick={() => deleteDrive(drive)}
@@ -848,7 +848,7 @@ export const Placement = () => {
                     filteredApplications.map((application) => (
                       <TableRow key={application.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {studentName(application.students)}
                           </span>
                         </TableCell>
@@ -885,7 +885,7 @@ export const Placement = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Delete"
                                 aria-label={`Delete application for ${studentName(
                                   application.students

@@ -516,21 +516,21 @@ export const Examinations = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view examinations.
             </p>
           </div>
@@ -628,7 +628,7 @@ export const Examinations = () => {
                   exams.map((exam) => (
                     <TableRow key={exam.id}>
                       <TableCell>
-                        <span className="font-medium text-slate-900">
+                        <span className="font-medium text-fg">
                           {exam.name}
                         </span>
                       </TableCell>
@@ -690,7 +690,7 @@ export const Examinations = () => {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                              className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                               title="Delete"
                               aria-label={`Delete ${exam.name}`}
                               onClick={() => deleteExam(exam)}
@@ -782,11 +782,11 @@ export const Examinations = () => {
                     filteredSubjects.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {item.subjects?.name || "—"}
                           </span>
                           {item.subjects?.code && (
-                            <span className="ml-1 text-sm text-slate-500">
+                            <span className="ml-1 text-sm text-fg-subtle">
                               ({item.subjects.code})
                             </span>
                           )}
@@ -819,7 +819,7 @@ export const Examinations = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Remove"
                                 aria-label={`Remove ${
                                   item.subjects?.name || "subject"
@@ -903,7 +903,7 @@ export const Examinations = () => {
                     filteredResults.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {studentName(item.students)}
                           </span>
                         </TableCell>
@@ -940,7 +940,7 @@ export const Examinations = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Delete"
                                 aria-label={`Delete result for ${studentName(
                                   item.students

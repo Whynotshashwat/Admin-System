@@ -490,21 +490,21 @@ export const Library = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view the library.
             </p>
           </div>
@@ -676,7 +676,7 @@ export const Library = () => {
                     filteredBooks.map((book) => (
                       <TableRow key={book.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {book.title}
                           </span>
                         </TableCell>
@@ -689,8 +689,8 @@ export const Library = () => {
                           <span
                             className={
                               Number(book.available_copies) === 0
-                                ? "font-medium text-danger-600"
-                                : "font-medium text-slate-900"
+                                ? "font-medium text-state-danger"
+                                : "font-medium text-fg"
                             }
                           >
                             {book.available_copies ?? "—"}
@@ -718,7 +718,7 @@ export const Library = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Delete"
                                 aria-label={`Delete ${book.title}`}
                                 onClick={() => deleteBook(book)}
@@ -782,7 +782,7 @@ export const Library = () => {
                     filteredMembers.map((member) => (
                       <TableRow key={member.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {member.membership_no}
                           </span>
                         </TableCell>
@@ -816,7 +816,7 @@ export const Library = () => {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                                className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                                 title="Delete"
                                 aria-label={`Delete membership ${member.membership_no}`}
                                 onClick={() => deleteMember(member)}
@@ -883,7 +883,7 @@ export const Library = () => {
                       return (
                         <TableRow key={txn.id}>
                           <TableCell>
-                            <span className="font-medium text-slate-900">
+                            <span className="font-medium text-fg">
                               {txn.library_books?.title || "—"}
                             </span>
                           </TableCell>
@@ -914,7 +914,7 @@ export const Library = () => {
                           {canManage && (
                             <TableCell>
                               {status === "returned" || status === "lost" ? (
-                                <span className="text-xs text-slate-400">—</span>
+                                <span className="text-xs text-fg-faint">—</span>
                               ) : (
                                 <Button
                                   variant="outline"
@@ -1247,28 +1247,28 @@ export const Library = () => {
       >
         {returnTxn && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+            <div className="rounded-lg border border-line bg-surface-sunken p-4 text-sm">
               <div className="flex justify-between gap-4">
-                <span className="text-slate-500">Book</span>
-                <span className="text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Book</span>
+                <span className="text-right font-medium text-fg">
                   {returnTxn.library_books?.title || "—"}
                 </span>
               </div>
               <div className="mt-2 flex justify-between gap-4">
-                <span className="text-slate-500">Member</span>
-                <span className="text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Member</span>
+                <span className="text-right font-medium text-fg">
                   {returnTxn.library_members?.membership_no || "—"}
                 </span>
               </div>
               <div className="mt-2 flex justify-between gap-4">
-                <span className="text-slate-500">Due date</span>
-                <span className="text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Due date</span>
+                <span className="text-right font-medium text-fg">
                   {returnTxn.due_date || "—"}
                 </span>
               </div>
               <div className="mt-2 flex justify-between gap-4">
-                <span className="text-slate-500">Days overdue</span>
-                <span className="text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Days overdue</span>
+                <span className="text-right font-medium text-fg">
                   {daysOverdue(returnTxn.due_date)}
                 </span>
               </div>

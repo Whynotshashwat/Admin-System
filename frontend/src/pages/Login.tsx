@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Alert";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { DemoAccess } from "@/components/demo/DemoAccess";
 import type { DemoAccount } from "@/lib/demoAccounts";
 
@@ -46,62 +47,77 @@ export const Login = () => {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel */}
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 ring-1 ring-inset ring-white/15">
-            <GraduationCap className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <span className="font-display text-xl font-semibold tracking-tight">
-            CollegeSys
-          </span>
-        </div>
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white dark:bg-primary-950 lg:flex">
+        {/* Ambient light — depth without gradients on the content itself */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full bg-accent-500/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-28 h-[30rem] w-[30rem] rounded-full bg-primary-400/20 blur-3xl"
+        />
 
-        <div className="max-w-md">
-          <p className="mb-4 text-2xs font-semibold uppercase tracking-[0.22em] text-accent-300">
-            Institutional management
+        <div className="relative z-10 flex h-full flex-col justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 ring-1 ring-inset ring-white/15">
+              <GraduationCap className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="font-display text-xl font-semibold tracking-tight">
+              CollegeSys
+            </span>
+          </div>
+
+          <div className="max-w-md">
+            <p className="mb-4 text-2xs font-semibold uppercase tracking-[0.22em] text-accent-300">
+              Institutional management
+            </p>
+            <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white">
+              One system for the whole campus.
+            </h1>
+            <p className="mt-4 text-base leading-relaxed text-primary-100">
+              A single, role-aware workspace for academics, attendance,
+              examinations, finance, library and placement.
+            </p>
+
+            <ul className="mt-8 space-y-3">
+              {CAPABILITIES.map((capability) => (
+                <li key={capability} className="flex items-start gap-3 text-sm text-primary-100">
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-accent-400"
+                    aria-hidden="true"
+                  />
+                  <span>{capability}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="text-xs text-primary-200/80">
+            Authorised users only · Access is role-based
           </p>
-          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white">
-            One system for the whole campus.
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-primary-100">
-            A single, role-aware workspace for academics, attendance,
-            examinations, finance, library and placement.
-          </p>
-
-          <ul className="mt-8 space-y-3">
-            {CAPABILITIES.map((capability) => (
-              <li key={capability} className="flex items-start gap-3 text-sm text-primary-100">
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-accent-400"
-                  aria-hidden="true"
-                />
-                <span>{capability}</span>
-              </li>
-            ))}
-          </ul>
         </div>
-
-        <p className="text-xs text-primary-200/80">
-          Authorised users only · Access is role-based
-        </p>
       </section>
 
       {/* Sign-in form */}
-      <section className="flex items-center justify-center px-4 py-12 sm:px-8">
+      <section className="relative flex items-center justify-center px-4 py-12 sm:px-8">
+        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-2 lg:hidden">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-900 text-white">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="font-display text-lg font-semibold tracking-tight text-primary-900">
+            <span className="font-display text-lg font-semibold tracking-tight text-fg">
               CollegeSys
             </span>
           </div>
 
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">
             Sign in
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-fg-subtle">
             Use your institutional credentials to continue.
           </p>
 
@@ -147,18 +163,18 @@ export const Login = () => {
 
           <DemoAccess onSelect={handleDemoSelect} />
 
-          <p className="mt-6 text-sm text-slate-600">
+          <p className="mt-6 text-sm text-fg-muted">
             Parent or guardian?{" "}
             <Link
               to="/register"
-              className="font-medium text-primary-700 underline-offset-4 hover:underline"
+              className="font-medium text-state-primary underline-offset-4 hover:underline"
             >
               Create a parent account
             </Link>
           </p>
 
-          <div className="mt-8 flex items-center gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500">
-            <ShieldCheck className="h-4 w-4 text-success-600" aria-hidden="true" />
+          <div className="mt-8 flex items-center gap-2 border-t border-line pt-6 text-xs text-fg-subtle">
+            <ShieldCheck className="h-4 w-4 text-state-success" aria-hidden="true" />
             Secure, role-based access
           </div>
         </div>

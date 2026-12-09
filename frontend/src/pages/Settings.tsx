@@ -258,22 +258,22 @@ export const Settings = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <Lock className="mx-auto h-6 w-6 text-danger-500" aria-hidden="true" />
-            <h2 className="mt-2 font-display text-xl font-semibold text-slate-900">
+            <Lock className="mx-auto h-6 w-6 text-state-danger" aria-hidden="true" />
+            <h2 className="mt-2 font-display text-xl font-semibold text-fg">
               Session ended
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               Please sign in again to manage your settings.
             </p>
             <Button className="mt-4" onClick={() => navigate("/login")}>
@@ -407,13 +407,13 @@ export const Settings = () => {
             <CardContent>
               <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <dt className="text-sm font-medium text-slate-600">Role</dt>
+                  <dt className="text-sm font-medium text-fg-muted">Role</dt>
                   <dd className="mt-1">
                     <Badge variant="info">{roleLabel(user.role)}</Badge>
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-slate-600">Status</dt>
+                  <dt className="text-sm font-medium text-fg-muted">Status</dt>
                   <dd className="mt-1">
                     <Badge variant={user.is_active ? "success" : "danger"}>
                       {user.is_active ? "Active" : "Inactive"}
@@ -421,7 +421,7 @@ export const Settings = () => {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-slate-600">
+                  <dt className="text-sm font-medium text-fg-muted">
                     Email verified
                   </dt>
                   <dd className="mt-1">
@@ -431,16 +431,16 @@ export const Settings = () => {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-slate-600">
+                  <dt className="text-sm font-medium text-fg-muted">
                     Member since
                   </dt>
-                  <dd className="mt-1 text-sm text-slate-900">
+                  <dd className="mt-1 text-sm text-fg">
                     {formatDate(user.created_at)}
                   </dd>
                 </div>
               </dl>
 
-              <div className="mt-6 border-t border-slate-200 pt-5">
+              <div className="mt-6 border-t border-line pt-5">
                 <Button variant="destructive" onClick={() => logout()}>
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sign out
@@ -534,7 +534,7 @@ export const Settings = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-fg-muted">
               User accounts live on a dedicated page so there is one place to add
               staff, student and parent logins and to review their access.
             </p>
@@ -571,14 +571,14 @@ export const Settings = () => {
             )}
 
             {settingsLoading ? (
-              <p className="py-6 text-sm text-slate-500">Loading settings…</p>
+              <p className="py-6 text-sm text-fg-subtle">Loading settings…</p>
             ) : (
               <div className="max-w-2xl space-y-5">
-                <div className="rounded-lg border border-slate-200 p-4">
-                  <h3 className="text-sm font-semibold text-slate-900">
+                <div className="rounded-lg border border-line p-4">
+                  <h3 className="text-sm font-semibold text-fg">
                     Notice defaults
                   </h3>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-fg-subtle">
                     These values prefill the Publish Notice form. They do not
                     change notices that are already published.
                   </p>

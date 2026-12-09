@@ -310,21 +310,21 @@ export const Academics = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view academics.
             </p>
           </div>
@@ -447,7 +447,7 @@ export const Academics = () => {
                   <TableRow key={item.id}>
                     {activeTab === "courses" && (
                       <>
-                        <TableCell className="font-medium text-slate-900">
+                        <TableCell className="font-medium text-fg">
                           {item.name}
                         </TableCell>
                         <TableCell className="font-mono text-xs">
@@ -464,7 +464,7 @@ export const Academics = () => {
                     )}
                     {activeTab === "branches" && (
                       <>
-                        <TableCell className="font-medium text-slate-900">
+                        <TableCell className="font-medium text-fg">
                           {item.name}
                         </TableCell>
                         <TableCell className="font-mono text-xs">
@@ -480,7 +480,7 @@ export const Academics = () => {
                     )}
                     {activeTab === "subjects" && (
                       <>
-                        <TableCell className="font-medium text-slate-900">
+                        <TableCell className="font-medium text-fg">
                           {item.name}
                         </TableCell>
                         <TableCell className="font-mono text-xs">
@@ -497,7 +497,7 @@ export const Academics = () => {
                     )}
                     {activeTab === "semesters" && (
                       <>
-                        <TableCell className="font-medium text-slate-900">
+                        <TableCell className="font-medium text-fg">
                           {item.name}
                         </TableCell>
                         <TableCell>{item.number}</TableCell>
@@ -525,7 +525,7 @@ export const Academics = () => {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                            className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                             aria-label={`Delete ${item.name}`}
                             title="Delete"
                             onClick={() => handleDelete(item)}

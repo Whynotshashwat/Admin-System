@@ -63,7 +63,7 @@ export const Modal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       <div
-        className="absolute inset-0 animate-fade-in bg-slate-900/50 backdrop-blur-sm"
+        className="absolute inset-0 animate-fade-in bg-overlay/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -74,30 +74,30 @@ export const Modal = ({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "relative z-10 flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl focus:outline-none",
+          "relative z-10 flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-xl border border-line bg-surface-raised shadow-xl focus:outline-none",
           sizeClasses[size]
         )}
       >
         {(title || description) && (
-          <div className="flex items-start gap-4 border-b border-slate-200 px-6 py-4">
+          <div className="flex items-start gap-4 border-b border-line px-6 py-4">
             <div className="min-w-0 flex-1">
               {title && (
                 <h2
                   id={titleId}
-                  className="font-display text-lg font-semibold tracking-tight text-slate-900"
+                  className="font-display text-lg font-semibold tracking-tight text-fg"
                 >
                   {title}
                 </h2>
               )}
               {description && (
-                <p className="mt-0.5 text-sm text-slate-500">{description}</p>
+                <p className="mt-0.5 text-sm text-fg-subtle">{description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="-mr-1 rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="-mr-1 rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -107,7 +107,7 @@ export const Modal = ({
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-4">
+          <div className="flex items-center justify-end gap-2 border-t border-line bg-surface-sunken px-6 py-4">
             {footer}
           </div>
         )}

@@ -23,14 +23,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-sm font-medium text-fg"
           >
             {label}
           </label>
         )}
         <div className="relative">
           {leftIcon && (
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-fg-faint">
               {leftIcon}
             </span>
           )}
@@ -38,11 +38,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             className={cn(
-              "h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-xs",
-              "placeholder:text-slate-400 transition-colors duration-150",
-              "hover:border-slate-400",
+              "h-10 w-full rounded-md border border-line-strong bg-field px-3 text-sm text-fg shadow-xs",
+              "placeholder:text-fg-faint transition-colors duration-150",
+              "hover:border-line-strong",
               "focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
-              "disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500",
+              "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle",
               leftIcon && "pl-10",
               error &&
                 "border-danger-500 focus:border-danger-500 focus-visible:ring-danger-500/30",
@@ -54,12 +54,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           />
         </div>
         {error && (
-          <p id={`${inputId}-error`} className="text-xs text-danger-600" role="alert">
+          <p id={`${inputId}-error`} className="text-xs text-state-danger" role="alert">
             {error}
           </p>
         )}
         {helper && !error && (
-          <p id={`${inputId}-helper`} className="text-xs text-slate-500">
+          <p id={`${inputId}-helper`} className="text-xs text-fg-subtle">
             {helper}
           </p>
         )}

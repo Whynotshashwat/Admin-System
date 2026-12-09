@@ -8,12 +8,12 @@ export interface BadgeProps
 }
 
 const badgeVariants = {
-  default: "bg-slate-100 text-slate-700 border-slate-200",
-  success: "bg-success-50 text-success-700 border-success-200",
-  warning: "bg-warning-50 text-warning-700 border-warning-200",
-  danger: "bg-danger-50 text-danger-700 border-danger-200",
-  info: "bg-primary-50 text-primary-700 border-primary-200",
-  outline: "bg-white text-slate-600 border-slate-300",
+  default: "bg-surface-muted text-fg border-line",
+  success: "bg-state-success-soft text-state-success border-state-success-border",
+  warning: "bg-state-warning-soft text-state-warning border-state-warning-border",
+  danger: "bg-state-danger-soft text-state-danger border-state-danger-border",
+  info: "bg-state-primary-soft text-state-primary border-state-primary-border",
+  outline: "bg-surface-raised text-fg-muted border-line-strong",
 };
 
 export const Badge = React.forwardRef<

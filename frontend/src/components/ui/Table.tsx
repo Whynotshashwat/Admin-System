@@ -8,7 +8,7 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className, ...props }, ref) => (
-    <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
+    <div className="w-full overflow-x-auto rounded-lg border border-line">
       <table
         ref={ref}
         className={cn("w-full border-collapse text-sm", className)}
@@ -26,7 +26,7 @@ export const TableHeader = React.forwardRef<
   <thead
     ref={ref}
     className={cn(
-      "[&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50/80 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:text-2xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-widest [&_th]:text-slate-500",
+      "[&_th]:border-b [&_th]:border-line [&_th]:bg-surface-sunken/80 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:text-2xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-widest [&_th]:text-fg-subtle",
       className
     )}
     {...props}
@@ -40,7 +40,7 @@ export const TableBody = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tbody
     ref={ref}
-    className={cn("[&_tr]:border-b [&_tr]:border-slate-100 [&_tr]:last:border-0", className)}
+    className={cn("[&_tr]:border-b [&_tr]:border-line [&_tr]:last:border-0", className)}
     {...props}
   />
 ));
@@ -52,7 +52,7 @@ export const TableRow = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tr
     ref={ref}
-    className={cn("border-b border-slate-100 transition-colors hover:bg-slate-50/70", className)}
+    className={cn("border-b border-line transition-colors hover:bg-surface-sunken/70", className)}
     {...props}
   />
 ));
@@ -65,7 +65,7 @@ export const TableCell = React.forwardRef<
   <td
     ref={ref}
     colSpan={colSpan}
-    className={cn("px-4 py-3 align-middle text-slate-700", className)}
+    className={cn("px-4 py-3 align-middle text-fg", className)}
     {...props}
   />
 ));
@@ -77,7 +77,7 @@ export const TableHead = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <th
     ref={ref}
-    className={cn("px-4 py-3 text-left font-semibold text-slate-500", className)}
+    className={cn("px-4 py-3 text-left font-semibold text-fg-subtle", className)}
     {...props}
   />
 ));

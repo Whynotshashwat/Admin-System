@@ -65,18 +65,18 @@ function AccountSlide({
   onSelect: (account: DemoAccount) => void;
 }) {
   return (
-    <article className="flex h-full w-full shrink-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+    <article className="flex h-full w-full shrink-0 flex-col justify-between rounded-xl border border-line bg-surface-raised p-4 shadow-xs">
       <div>
         <div className="flex items-center justify-between gap-2">
           <Badge variant="info">{account.group_name}</Badge>
-          <span className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+          <span className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-fg-faint">
             {account.department_code || ROLE_LABELS[account.role] || account.role}
           </span>
         </div>
-        <h3 className="mt-3 font-display text-lg font-semibold tracking-tight text-slate-900">
+        <h3 className="mt-3 font-display text-lg font-semibold tracking-tight text-fg">
           {account.label}
         </h3>
-        <p className="mt-1 truncate text-xs text-slate-500">{account.email}</p>
+        <p className="mt-1 truncate text-xs text-fg-subtle">{account.email}</p>
       </div>
       <Button
         size="sm"
@@ -192,7 +192,7 @@ function DemoDrawer({
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-slate-950/55 backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-overlay/55 backdrop-blur-[2px]"
         aria-label="Close demo accounts"
         onClick={onClose}
         tabIndex={-1}
@@ -202,20 +202,20 @@ function DemoDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="demo-drawer-title"
-        className="demo-drawer-panel absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-2xl bg-white shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:max-w-md md:rounded-none"
+        className="demo-drawer-panel absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-2xl bg-surface-raised shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:max-w-md md:rounded-none"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
-            <p className="text-2xs font-semibold uppercase tracking-[0.18em] text-primary-600">
+            <p className="text-2xs font-semibold uppercase tracking-[0.18em] text-state-primary">
               Presentation directory
             </p>
             <h2
               id="demo-drawer-title"
-              className="mt-1 font-display text-xl font-semibold tracking-tight text-slate-900"
+              className="mt-1 font-display text-xl font-semibold tracking-tight text-fg"
             >
               All demo accounts
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-fg-subtle">
               Choose a role to fill the sign-in form.
             </p>
           </div>
@@ -223,20 +223,20 @@ function DemoDrawer({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg"
             aria-label="Close demo accounts"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="border-b border-slate-200 px-5 py-3">
+        <div className="border-b border-line px-5 py-3">
           <label htmlFor="demo-account-search" className="sr-only">
             Search demo accounts
           </label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint"
               aria-hidden="true"
             />
             <input
@@ -245,20 +245,20 @@ function DemoDrawer({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search by role, department or email"
-              className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+              className="h-10 w-full rounded-md border border-line-strong bg-surface-raised pl-9 pr-3 text-sm text-fg shadow-xs placeholder:text-fg-faint focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
             />
           </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           {groups.length === 0 ? (
-            <p className="px-2 py-10 text-center text-sm text-slate-500">
+            <p className="px-2 py-10 text-center text-sm text-fg-subtle">
               No accounts match “{query}”.
             </p>
           ) : (
             groups.map((group) => (
               <section key={group.name} className="mb-4 last:mb-0">
-                <h3 className="px-2 py-1.5 text-2xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <h3 className="px-2 py-1.5 text-2xs font-semibold uppercase tracking-[0.16em] text-fg-faint">
                   {group.name} · {group.accounts.length}
                 </h3>
                 <ul className="space-y-1">
@@ -270,17 +270,17 @@ function DemoDrawer({
                           onSelect(account);
                           onClose();
                         }}
-                        className="group flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-primary-50 focus-visible:bg-primary-50"
+                        className="group flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-state-primary-soft focus-visible:bg-state-primary-soft"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium text-slate-800">
+                          <span className="block truncate text-sm font-medium text-fg">
                             {account.label}
                           </span>
-                          <span className="mt-0.5 block truncate text-xs text-slate-500">
+                          <span className="mt-0.5 block truncate text-xs text-fg-subtle">
                             {account.email}
                           </span>
                         </span>
-                        <span className="flex shrink-0 items-center gap-1 text-2xs font-semibold uppercase tracking-wide text-primary-700 opacity-70 transition-opacity group-hover:opacity-100">
+                        <span className="flex shrink-0 items-center gap-1 text-2xs font-semibold uppercase tracking-wide text-state-primary opacity-70 transition-opacity group-hover:opacity-100">
                           Use
                           <ArrowRight
                             className="h-3.5 w-3.5"
@@ -296,8 +296,8 @@ function DemoDrawer({
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 text-2xs text-slate-500">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success-600" aria-hidden="true" />
+        <div className="flex items-center gap-2 border-t border-line bg-surface-sunken px-5 py-3 text-2xs text-fg-subtle">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-state-success" aria-hidden="true" />
           Demo credentials only · Removed before production
         </div>
       </div>
@@ -370,7 +370,7 @@ export function DemoAccess({
   return (
     <section
       aria-labelledby="demo-access-title"
-      className="mt-8 rounded-xl border border-slate-200 bg-slate-50/80 p-4"
+      className="mt-8 rounded-xl border border-line bg-surface-sunken/80 p-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
@@ -380,11 +380,11 @@ export function DemoAccess({
           <div>
             <h2
               id="demo-access-title"
-              className="text-sm font-semibold text-slate-900"
+              className="text-sm font-semibold text-fg"
             >
               Demo access
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-fg-subtle">
               Pick a role. Credentials fill automatically.
             </p>
           </div>
@@ -417,14 +417,14 @@ export function DemoAccess({
                 "min-h-[28px] rounded-full border px-2.5 py-1 text-2xs font-semibold transition-colors",
                 isActive
                   ? "border-primary-700 bg-primary-700 text-white"
-                  : "border-slate-300 bg-white text-slate-600 hover:border-primary-300 hover:text-primary-700"
+                  : "border-line-strong bg-surface-raised text-fg-muted hover:border-state-primary-border hover:text-state-primary"
               )}
             >
               {group}
               <span
                 className={cn(
                   "ml-1",
-                  isActive ? "text-primary-200" : "text-slate-400"
+                  isActive ? "text-primary-200" : "text-fg-faint"
                 )}
               >
                 {groupCount}
@@ -435,7 +435,7 @@ export function DemoAccess({
       </div>
 
       {status === "loading" && (
-        <div className="mt-4 h-[172px] animate-pulse rounded-xl border border-slate-200 bg-white" />
+        <div className="mt-4 h-[172px] animate-pulse rounded-xl border border-line bg-surface-raised" />
       )}
 
       {status !== "loading" && filteredAccounts.length > 0 && (
@@ -477,7 +477,7 @@ export function DemoAccess({
                     "h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none",
                     index === activeIndex
                       ? "w-5 bg-primary-700"
-                      : "w-1.5 bg-slate-300"
+                      : "w-1.5 bg-line-strong"
                   )}
                 />
               ))}
@@ -493,7 +493,7 @@ export function DemoAccess({
                       filteredAccounts.length
                   )
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 transition-colors hover:border-primary-300 hover:text-primary-700"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface-raised text-fg-muted transition-colors hover:border-state-primary-border hover:text-state-primary"
                 aria-label="Previous demo account"
                 disabled={filteredAccounts.length <= 1}
               >
@@ -506,7 +506,7 @@ export function DemoAccess({
                     (index) => (index + 1) % filteredAccounts.length
                   )
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 transition-colors hover:border-primary-300 hover:text-primary-700"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface-raised text-fg-muted transition-colors hover:border-state-primary-border hover:text-state-primary"
                 aria-label="Next demo account"
                 disabled={filteredAccounts.length <= 1}
               >
@@ -526,13 +526,13 @@ export function DemoAccess({
       )}
 
       {status === "unavailable" && (
-        <p className="mt-4 rounded-lg border border-slate-200 bg-white px-3 py-3 text-xs text-slate-500">
+        <p className="mt-4 rounded-lg border border-line bg-surface-raised px-3 py-3 text-xs text-fg-subtle">
           Demo access is disabled for this build.
         </p>
       )}
 
       {status === "fallback" && (
-        <p className="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-2xs leading-relaxed text-warning-800">
+        <p className="mt-3 rounded-lg border border-state-warning-border bg-state-warning-soft px-3 py-2 text-2xs leading-relaxed text-state-warning">
           The full demo directory is not seeded yet. The built-in administrator
           is available; run the demo seed to load all roles.
         </p>
@@ -541,10 +541,10 @@ export function DemoAccess({
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
-        className="mt-3 flex w-full items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-800"
+        className="mt-3 flex w-full items-center justify-between rounded-lg border border-line-strong bg-surface-raised px-3 py-2.5 text-left text-xs font-medium text-fg transition-colors hover:border-state-primary-border hover:text-state-primary"
       >
         <span className="flex items-center gap-2">
-          <Users className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+          <Users className="h-3.5 w-3.5 text-fg-faint" aria-hidden="true" />
           View all demo accounts
         </span>
         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

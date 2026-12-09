@@ -32,24 +32,24 @@ type StatCard = {
 
 const StatCard = ({ title, value, delta, icon: Icon, color }: StatCard) => {
   const colorClasses = {
-    primary: "text-primary-700 border-primary-200 bg-primary-50",
-    accent: "text-accent-700 border-accent-200 bg-accent-50",
-    danger: "text-danger-700 border-danger-200 bg-danger-50",
-    success: "text-success-700 border-success-200 bg-success-50",
-    warning: "text-warning-800 border-warning-200 bg-warning-50",
+    primary: "text-state-primary border-state-primary-border bg-state-primary-soft",
+    accent: "text-state-warning border-state-warning-border bg-state-warning-soft",
+    danger: "text-state-danger border-state-danger-border bg-state-danger-soft",
+    success: "text-state-success border-state-success-border bg-state-success-soft",
+    warning: "text-state-warning border-state-warning-border bg-state-warning-soft",
   };
   return (
     <Card padded={false} className="overflow-hidden">
       <div className="flex items-center justify-between gap-4 p-5">
         <div className="min-w-0">
-          <p className="text-2xs font-semibold uppercase tracking-widest text-slate-400">
+          <p className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
             {title}
           </p>
-          <p className="mt-2 truncate font-display text-2xl font-semibold tracking-tight text-slate-900">
+          <p className="mt-2 truncate font-display text-2xl font-semibold tracking-tight text-fg">
             {value}
           </p>
           {delta && (
-            <p className="mt-1 text-xs font-medium text-slate-500">{delta}</p>
+            <p className="mt-1 text-xs font-medium text-fg-subtle">{delta}</p>
           )}
         </div>
         <div
@@ -176,8 +176,8 @@ export const Dashboard = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="w-10 h-10 border-4 border-slate-200 border-t-primary-900 rounded-full animate-[spin_1s_linear_infinite]" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="w-10 h-10 border-4 border-line border-t-primary-900 rounded-full animate-[spin_1s_linear_infinite]" />
       </div>
     );
   }
@@ -247,19 +247,19 @@ export const Dashboard = () => {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {isAcademic && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate("/attendance")}>
-                  <Calendar className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <Calendar className="h-4 w-4 text-fg-faint" aria-hidden="true" />
                   Mark Attendance
                 </Button>
               )}
               {isFinance && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate("/accounts")}>
-                  <CreditCard className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <CreditCard className="h-4 w-4 text-fg-faint" aria-hidden="true" />
                   Record Fee Payment
                 </Button>
               )}
               {!isAcademic && !isFinance && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate("/messages")}>
-                  <BookOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <BookOpen className="h-4 w-4 text-fg-faint" aria-hidden="true" />
                   Read Notices
                 </Button>
               )}

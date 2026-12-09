@@ -290,21 +290,21 @@ export const Messages = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view messages.
             </p>
           </div>
@@ -400,7 +400,7 @@ export const Messages = () => {
                   filtered.map((item) => (
                     <TableRow
                       key={item.id}
-                      className={item.is_pinned ? "bg-accent-50/40" : undefined}
+                      className={item.is_pinned ? "bg-state-warning-soft/40" : undefined}
                     >
                       <TableCell className="max-w-md">
                         <div className="flex items-center gap-2">
@@ -410,11 +410,11 @@ export const Messages = () => {
                               aria-label="Pinned"
                             />
                           )}
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {item.title}
                           </span>
                         </div>
-                        <p className="mt-0.5 line-clamp-2 text-sm text-slate-500">
+                        <p className="mt-0.5 line-clamp-2 text-sm text-fg-subtle">
                           {item.content}
                         </p>
                       </TableCell>
@@ -446,7 +446,7 @@ export const Messages = () => {
                             )}
                           </span>
                         ) : (
-                          <span className="text-slate-500">Never</span>
+                          <span className="text-fg-subtle">Never</span>
                         )}
                       </TableCell>
                       {canPublish && (
@@ -464,7 +464,7 @@ export const Messages = () => {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                              className="text-state-danger hover:bg-state-danger-soft hover:text-state-danger"
                               aria-label={`Delete ${item.title}`}
                               title="Delete"
                               onClick={() => handleDelete(item)}

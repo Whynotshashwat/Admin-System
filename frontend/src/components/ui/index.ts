@@ -19,3 +19,4 @@ export { Alert } from "./Alert";
 export { Modal } from "./Modal";
 export { Loading } from "./Loading";
 export { EmptyState } from "./EmptyState";
+export { ThemeToggle } from "./ThemeToggle";

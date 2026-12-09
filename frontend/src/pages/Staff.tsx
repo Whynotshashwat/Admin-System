@@ -663,21 +663,21 @@ export const Staff = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view staff records.
             </p>
           </div>
@@ -773,7 +773,7 @@ export const Staff = () => {
                 placeholder="Search by name, employee ID, department or designation…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                leftIcon={<Search className="h-4 w-4 text-slate-400" />}
+                leftIcon={<Search className="h-4 w-4 text-fg-faint" />}
                 className="w-full md:w-96"
               />
               <div className="overflow-x-auto">
@@ -796,7 +796,7 @@ export const Staff = () => {
                       <TableRow>
                         <TableCell
                           colSpan={canManageStaff ? 9 : 8}
-                          className="py-8 text-center text-slate-500"
+                          className="py-8 text-center text-fg-subtle"
                         >
                           Loading staff…
                         </TableCell>
@@ -805,7 +805,7 @@ export const Staff = () => {
                       <TableRow>
                         <TableCell
                           colSpan={canManageStaff ? 9 : 8}
-                          className="py-8 text-center text-slate-500"
+                          className="py-8 text-center text-fg-subtle"
                         >
                           {staff.length === 0
                             ? "No staff records yet."
@@ -826,7 +826,7 @@ export const Staff = () => {
                                   .filter(Boolean)
                                   .join(" ") || "—"}
                               </div>
-                              <div className="text-xs text-slate-500">
+                              <div className="text-xs text-fg-subtle">
                                 {u?.email || "No login linked"}
                               </div>
                             </TableCell>
@@ -865,7 +865,7 @@ export const Staff = () => {
                                     variant="ghost"
                                     size="icon-sm"
                                     aria-label={`Delete ${fullName(row)}`}
-                                    className="text-danger-600 hover:text-danger-700"
+                                    className="text-state-danger hover:text-state-danger"
                                     onClick={() => deleteStaff(row)}
                                   >
                                     <Trash2 className="h-4 w-4" />
@@ -893,7 +893,7 @@ export const Staff = () => {
           <CardContent>
             <div className="space-y-4">
               {canManagePayroll && (
-                <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-end">
+                <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-sunken p-4 md:flex-row md:items-end">
                   <Select
                     label="Month"
                     value={String(payPeriod.month)}
@@ -933,7 +933,7 @@ export const Staff = () => {
                       </option>
                     ))}
                   </Select>
-                  <p className="text-sm text-slate-500 md:pb-2">
+                  <p className="text-sm text-fg-subtle md:pb-2">
                     Drafts use each staff member's basic salary. Edit a draft to
                     add allowances and deductions.
                   </p>
@@ -959,7 +959,7 @@ export const Staff = () => {
                       <TableRow>
                         <TableCell
                           colSpan={8}
-                          className="py-8 text-center text-slate-500"
+                          className="py-8 text-center text-fg-subtle"
                         >
                           Loading payroll…
                         </TableCell>
@@ -968,7 +968,7 @@ export const Staff = () => {
                       <TableRow>
                         <TableCell
                           colSpan={8}
-                          className="py-8 text-center text-slate-500"
+                          className="py-8 text-center text-fg-subtle"
                         >
                           No payslips yet.
                           {canManagePayroll
@@ -1062,7 +1062,7 @@ export const Staff = () => {
                                       variant="ghost"
                                       size="icon-sm"
                                       aria-label="Delete draft payslip"
-                                      className="text-danger-600 hover:text-danger-700"
+                                      className="text-state-danger hover:text-state-danger"
                                       onClick={() => deletePayroll(row)}
                                     >
                                       <Trash2 className="h-4 w-4" />
@@ -1112,7 +1112,7 @@ export const Staff = () => {
                       <TableRow>
                         <TableCell
                           colSpan={7}
-                          className="py-8 text-center text-slate-500"
+                          className="py-8 text-center text-fg-subtle"
                         >
                           Loading leave requests…
                         </TableCell>
@@ -1121,7 +1121,7 @@ export const Staff = () => {
                       <TableRow>
                         <TableCell
                           colSpan={7}
-                          className="py-8 text-center text-slate-500"
+                          className="py-8 text-center text-fg-subtle"
                         >
                           No leave requests yet.
                         </TableCell>
@@ -1137,7 +1137,7 @@ export const Staff = () => {
                                   .filter(Boolean)
                                   .join(" ") || "—"}
                               </div>
-                              <div className="text-xs text-slate-500">
+                              <div className="text-xs text-fg-subtle">
                                 {u?.email || ""}
                               </div>
                             </TableCell>
@@ -1163,7 +1163,7 @@ export const Staff = () => {
                               </Badge>
                               {row.status === "rejected" &&
                                 row.rejection_reason && (
-                                  <div className="mt-1 max-w-[16rem] text-xs text-slate-500">
+                                  <div className="mt-1 max-w-[16rem] text-xs text-fg-subtle">
                                     {row.rejection_reason}
                                   </div>
                                 )}
@@ -1189,7 +1189,7 @@ export const Staff = () => {
                                       <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="text-danger-600 hover:text-danger-700"
+                                        className="text-state-danger hover:text-state-danger"
                                         onClick={() => {
                                           setRejecting(row);
                                           setRejectReason("");
@@ -1281,7 +1281,7 @@ export const Staff = () => {
           </Select>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Employee ID *
             </span>
             <Input
@@ -1293,7 +1293,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Designation *
             </span>
             <Input
@@ -1333,7 +1333,7 @@ export const Staff = () => {
           </Select>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Qualification
             </span>
             <Input
@@ -1346,7 +1346,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Experience (years)
             </span>
             <Input
@@ -1363,7 +1363,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Date of Joining *
             </span>
             <Input
@@ -1376,7 +1376,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Date of Birth
             </span>
             <Input
@@ -1402,7 +1402,7 @@ export const Staff = () => {
           </Select>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Phone
             </span>
             <Input
@@ -1414,7 +1414,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Emergency Contact
             </span>
             <Input
@@ -1429,7 +1429,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Salary Scale
             </span>
             <Input
@@ -1442,7 +1442,7 @@ export const Staff = () => {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Basic Salary (₹)
             </span>
             <Input
@@ -1468,7 +1468,7 @@ export const Staff = () => {
           </Select>
 
           <label className="block space-y-1.5 md:col-span-2">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Address
             </span>
             <Textarea
@@ -1531,7 +1531,7 @@ export const Staff = () => {
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="block space-y-1.5">
-              <span className="block text-sm font-medium text-slate-700">
+              <span className="block text-sm font-medium text-fg">
                 {label}
               </span>
               <Input
@@ -1545,12 +1545,12 @@ export const Staff = () => {
               />
             </label>
           ))}
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+          <div className="rounded-lg border border-line bg-surface-sunken p-4 sm:col-span-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-600">
+              <span className="text-sm font-medium text-fg-muted">
                 Net Pay
               </span>
-              <span className="font-display text-xl font-semibold text-slate-900">
+              <span className="font-display text-xl font-semibold text-fg">
                 {money(calcNet(payrollForm))}
               </span>
             </div>
@@ -1596,7 +1596,7 @@ export const Staff = () => {
           </Select>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1.5">
-              <span className="block text-sm font-medium text-slate-700">
+              <span className="block text-sm font-medium text-fg">
                 From
               </span>
               <Input
@@ -1608,7 +1608,7 @@ export const Staff = () => {
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="block text-sm font-medium text-slate-700">
+              <span className="block text-sm font-medium text-fg">
                 To
               </span>
               <Input
@@ -1620,13 +1620,13 @@ export const Staff = () => {
               />
             </label>
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-fg-subtle">
             {totalLeaveDays > 0
               ? `${totalLeaveDays} day${totalLeaveDays === 1 ? "" : "s"}`
               : "Choose a valid date range."}
           </p>
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700">
+            <span className="block text-sm font-medium text-fg">
               Reason
             </span>
             <Textarea
@@ -1682,7 +1682,7 @@ export const Staff = () => {
         }
       >
         <label className="block space-y-1.5">
-          <span className="block text-sm font-medium text-slate-700">
+          <span className="block text-sm font-medium text-fg">
             Reason for rejection
           </span>
           <Textarea

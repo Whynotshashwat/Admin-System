@@ -1,14 +1,65 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  darkMode: "class",
   theme: {
     extend: {
       // ------------------------------------------------------------------
       // Design tokens — College Management System
       // Identity: institutional, archival, trustworthy.
       // Navy = authority · Amber = achievement · Paper = calm surfaces.
+      //
+      // Semantic tokens below are CSS variables so the entire app can
+      // flip between the paper (light) and archival-night (dark) themes
+      // from a single class on <html>.
       // ------------------------------------------------------------------
       colors: {
+        // Semantic surfaces
+        surface: {
+          DEFAULT: "rgb(var(--surface) / <alpha-value>)",
+          raised: "rgb(var(--surface-raised) / <alpha-value>)",
+          sunken: "rgb(var(--surface-sunken) / <alpha-value>)",
+          muted: "rgb(var(--surface-muted) / <alpha-value>)",
+        },
+        field: {
+          DEFAULT: "rgb(var(--field) / <alpha-value>)",
+        },
+        line: {
+          DEFAULT: "rgb(var(--line) / <alpha-value>)",
+          strong: "rgb(var(--line-strong) / <alpha-value>)",
+        },
+        fg: {
+          DEFAULT: "rgb(var(--fg) / <alpha-value>)",
+          muted: "rgb(var(--fg-muted) / <alpha-value>)",
+          subtle: "rgb(var(--fg-subtle) / <alpha-value>)",
+          faint: "rgb(var(--fg-faint) / <alpha-value>)",
+        },
+        overlay: {
+          DEFAULT: "rgb(var(--overlay) / <alpha-value>)",
+        },
+        // Semantic state colours: text on neutral, tinted fill, tinted border
+        state: {
+          primary: {
+            DEFAULT: "rgb(var(--state-primary) / <alpha-value>)",
+            soft: "rgb(var(--state-primary-soft) / <alpha-value>)",
+            border: "rgb(var(--state-primary-border) / <alpha-value>)",
+          },
+          danger: {
+            DEFAULT: "rgb(var(--state-danger) / <alpha-value>)",
+            soft: "rgb(var(--state-danger-soft) / <alpha-value>)",
+            border: "rgb(var(--state-danger-border) / <alpha-value>)",
+          },
+          success: {
+            DEFAULT: "rgb(var(--state-success) / <alpha-value>)",
+            soft: "rgb(var(--state-success-soft) / <alpha-value>)",
+            border: "rgb(var(--state-success-border) / <alpha-value>)",
+          },
+          warning: {
+            DEFAULT: "rgb(var(--state-warning) / <alpha-value>)",
+            soft: "rgb(var(--state-warning-soft) / <alpha-value>)",
+            border: "rgb(var(--state-warning-border) / <alpha-value>)",
+          },
+        },
         // Neutral "paper" surface ramp
         slate: {
           50: "#f8fafc",

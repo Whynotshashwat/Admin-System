@@ -8,10 +8,10 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const alertVariants = {
-  info: "bg-primary-50 border-primary-200 text-primary-800",
-  success: "bg-success-50 border-success-200 text-success-800",
-  warning: "bg-warning-50 border-warning-200 text-warning-800",
-  danger: "bg-danger-50 border-danger-200 text-danger-700",
+  info: "bg-state-primary-soft border-state-primary-border text-state-primary",
+  success: "bg-state-success-soft border-state-success-border text-state-success",
+  warning: "bg-state-warning-soft border-state-warning-border text-state-warning",
+  danger: "bg-state-danger-soft border-state-danger-border text-state-danger",
 };
 
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(

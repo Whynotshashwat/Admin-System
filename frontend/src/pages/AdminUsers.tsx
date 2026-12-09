@@ -534,22 +534,22 @@ export const AdminUsers = () => {
 
   if (isLoading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canManage) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <Shield className="h-6 w-6 text-danger-500" aria-hidden="true" />
-            <h2 className="mt-2 font-display text-xl font-semibold text-slate-900">
+            <Shield className="h-6 w-6 text-state-danger" aria-hidden="true" />
+            <h2 className="mt-2 font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to manage users.
             </p>
           </div>
@@ -648,11 +648,11 @@ export const AdminUsers = () => {
                     return (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-fg">
                             {item.first_name} {item.last_name}
                           </span>
                           {isSelf && (
-                            <span className="ml-2 text-xs text-slate-500">
+                            <span className="ml-2 text-xs text-fg-subtle">
                               (you)
                             </span>
                           )}
@@ -726,7 +726,7 @@ export const AdminUsers = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => terminateUser(item)}
-                                className="text-danger-600 hover:text-danger-700"
+                                className="text-state-danger hover:text-state-danger"
                               >
                                 <Trash2
                                   className="h-3 w-3"
@@ -907,13 +907,13 @@ export const AdminUsers = () => {
               </Select>
             ) : (
               <div className="space-y-1.5">
-                <span className="block text-sm font-medium text-slate-700">
+                <span className="block text-sm font-medium text-fg">
                   Role
                 </span>
                 <div className="flex h-10 items-center">
                   <Badge variant="outline">{roleLabel(editingUser.role)}</Badge>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   Only a system administrator can change roles.
                 </p>
               </div>
@@ -941,29 +941,29 @@ export const AdminUsers = () => {
       >
         {credentials && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+            <div className="rounded-lg border border-line bg-surface-sunken p-4 text-sm">
               <div className="flex justify-between gap-4">
-                <span className="text-slate-500">Name</span>
-                <span className="text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Name</span>
+                <span className="text-right font-medium text-fg">
                   {credentials.first_name} {credentials.last_name}
                 </span>
               </div>
               <div className="mt-2 flex justify-between gap-4">
-                <span className="text-slate-500">Role</span>
-                <span className="text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Role</span>
+                <span className="text-right font-medium text-fg">
                   {roleLabel(credentials.role)}
                 </span>
               </div>
               <div className="mt-2 flex justify-between gap-4">
-                <span className="text-slate-500">Email</span>
-                <span className="break-all text-right font-medium text-slate-900">
+                <span className="text-fg-subtle">Email</span>
+                <span className="break-all text-right font-medium text-fg">
                   {credentials.email}
                 </span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <p className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <p className="flex items-center gap-2 text-sm font-medium text-fg">
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 Temporary password
               </p>

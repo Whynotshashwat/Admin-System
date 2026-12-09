@@ -102,19 +102,19 @@ export const Students = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="w-10 h-10 border-4 border-slate-200 border-t-primary-900 rounded-full animate-[spin_1s_linear_infinite]" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="w-10 h-10 border-4 border-line border-t-primary-900 rounded-full animate-[spin_1s_linear_infinite]" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md shadow-lg text-center">
           <div className="p-8">
-            <h2 className="text-xl font-semibold serif text-slate-900">Access Denied</h2>
-            <p className="mt-2 text-slate-500">You don't have permission to view students.</p>
+            <h2 className="text-xl font-semibold serif text-fg">Access Denied</h2>
+            <p className="mt-2 text-fg-subtle">You don't have permission to view students.</p>
           </div>
         </Card>
       </div>
@@ -141,7 +141,7 @@ export const Students = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="page-title">Student Management</h1>
-          <p className="text-sm text-slate-500">Manage student records and enrollment</p>
+          <p className="text-sm text-fg-subtle">Manage student records and enrollment</p>
         </div>
         {canManage && (
           <Button variant="outline" onClick={() => setShowForm(true)}>
@@ -160,7 +160,7 @@ export const Students = () => {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Enrollment No *</label>
+                <label className="text-sm font-medium text-fg-muted">Enrollment No *</label>
                 <Input
                   type="text"
                   required
@@ -169,7 +169,7 @@ export const Students = () => {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Admission No</label>
+                <label className="text-sm font-medium text-fg-muted">Admission No</label>
                 <Input
                   type="text"
                   placeholder="Auto-generated if left blank"
@@ -178,7 +178,7 @@ export const Students = () => {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Roll No</label>
+                <label className="text-sm font-medium text-fg-muted">Roll No</label>
                 <Input
                   type="text"
                   value={formData.roll_no}
@@ -186,7 +186,7 @@ export const Students = () => {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">First Name</label>
+                <label className="text-sm font-medium text-fg-muted">First Name</label>
                 <Input
                   type="text"
                   value={formData.first_name}
@@ -194,7 +194,7 @@ export const Students = () => {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Last Name</label>
+                <label className="text-sm font-medium text-fg-muted">Last Name</label>
                 <Input
                   type="text"
                   value={formData.last_name}
@@ -202,7 +202,7 @@ export const Students = () => {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Email</label>
+                <label className="text-sm font-medium text-fg-muted">Email</label>
                 <Input
                   type="email"
                   value={formData.email}
@@ -210,7 +210,7 @@ export const Students = () => {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Parent Email</label>
+                <label className="text-sm font-medium text-fg-muted">Parent Email</label>
                 <Input
                   type="email"
                   value={formData.parent_email}
@@ -320,7 +320,7 @@ export const Students = () => {
                   ))}
               </Select>
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Admission Date</label>
+                <label className="text-sm font-medium text-fg-muted">Admission Date</label>
                 <Input
                   type="date"
                   value={formData.admission_date}
@@ -409,7 +409,7 @@ export const Students = () => {
                 placeholder="Search by name, roll no, enrollment, or parent email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                leftIcon={<Search className="h-4 w-4 text-slate-400" />}
+                leftIcon={<Search className="h-4 w-4 text-fg-faint" />}
                 className="w-full md:w-80"
               />
             </div>

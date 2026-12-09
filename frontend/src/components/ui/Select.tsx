@@ -24,7 +24,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-sm font-medium text-fg"
           >
             {label}
           </label>
@@ -34,11 +34,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={selectId}
             ref={ref}
             className={cn(
-              "h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-9 text-sm text-slate-900 shadow-xs",
+              "h-10 w-full appearance-none rounded-md border border-line-strong bg-field px-3 pr-9 text-sm text-fg shadow-xs",
               "transition-colors duration-150",
-              "hover:border-slate-400",
+              "hover:border-line-strong",
               "focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
-              "disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500",
+              "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle",
               error &&
                 "border-danger-500 focus:border-danger-500 focus-visible:ring-danger-500/30",
               className
@@ -50,17 +50,17 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             {children}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute inset-y-0 right-3 my-auto h-4 w-4 text-slate-400"
+            className="pointer-events-none absolute inset-y-0 right-3 my-auto h-4 w-4 text-fg-faint"
             aria-hidden="true"
           />
         </div>
         {error && (
-          <p id={`${selectId}-error`} className="text-xs text-danger-600" role="alert">
+          <p id={`${selectId}-error`} className="text-xs text-state-danger" role="alert">
             {error}
           </p>
         )}
         {helper && !error && (
-          <p id={`${selectId}-helper`} className="text-xs text-slate-500">
+          <p id={`${selectId}-helper`} className="text-xs text-fg-subtle">
             {helper}
           </p>
         )}

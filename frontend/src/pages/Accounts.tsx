@@ -292,21 +292,21 @@ export const Accounts = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-slate-200 border-t-primary-900" />
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="h-10 w-10 animate-[spin_1s_linear_infinite] rounded-full border-4 border-line border-t-primary-900" />
       </div>
     );
   }
 
   if (!canView) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
         <Card padded={false} className="w-full max-w-md text-center shadow-lg">
           <div className="p-8">
-            <h2 className="font-display text-xl font-semibold text-slate-900">
+            <h2 className="font-display text-xl font-semibold text-fg">
               Access Denied
             </h2>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-fg-subtle">
               You don't have permission to view accounts.
             </p>
           </div>
@@ -330,19 +330,19 @@ export const Accounts = () => {
       label: "Total Billed",
       value: inr(totalBilled),
       icon: CreditCard,
-      tone: "text-primary-700 bg-primary-50 border-primary-200",
+      tone: "text-state-primary bg-state-primary-soft border-state-primary-border",
     },
     {
       label: "Total Collected",
       value: inr(totalPaid),
       icon: CheckCircle,
-      tone: "text-success-700 bg-success-50 border-success-200",
+      tone: "text-state-success bg-state-success-soft border-state-success-border",
     },
     {
       label: "Outstanding",
       value: inr(totalOutstanding),
       icon: AlertCircle,
-      tone: "text-danger-700 bg-danger-50 border-danger-200",
+      tone: "text-state-danger bg-state-danger-soft border-state-danger-border",
     },
   ];
 
@@ -383,10 +383,10 @@ export const Accounts = () => {
           <Card key={stat.label} padded={false}>
             <div className="flex items-center justify-between gap-4 p-5">
               <div className="min-w-0">
-                <p className="text-2xs font-semibold uppercase tracking-widest text-slate-400">
+                <p className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
                   {stat.label}
                 </p>
-                <p className="mt-2 truncate font-display text-2xl font-semibold tracking-tight text-slate-900">
+                <p className="mt-2 truncate font-display text-2xl font-semibold tracking-tight text-fg">
                   {stat.value}
                 </p>
               </div>
@@ -481,10 +481,10 @@ export const Accounts = () => {
                     {activeTab === "fees" && (
                       <>
                         <TableCell>
-                          <div className="font-medium text-slate-900">
+                          <div className="font-medium text-fg">
                             {studentName(item.students)}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-fg-subtle">
                             {item.students?.enrollment_no}
                           </div>
                         </TableCell>
@@ -494,8 +494,8 @@ export const Accounts = () => {
                         <TableCell
                           className={
                             outstandingOf(item) > 0
-                              ? "font-medium text-danger-600"
-                              : "text-slate-500"
+                              ? "font-medium text-state-danger"
+                              : "text-fg-subtle"
                           }
                         >
                           {inr(outstandingOf(item))}
@@ -534,15 +534,15 @@ export const Accounts = () => {
                     {activeTab === "payments" && (
                       <>
                         <TableCell>
-                          <div className="font-medium text-slate-900">
+                          <div className="font-medium text-fg">
                             {studentName(item.fees?.students)}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-fg-subtle">
                             {item.fees?.students?.enrollment_no}
                           </div>
                         </TableCell>
                         <TableCell>{item.fees?.fee_type || "—"}</TableCell>
-                        <TableCell className="font-medium text-slate-900">
+                        <TableCell className="font-medium text-fg">
                           {inr(Number(item.amount))}
                         </TableCell>
                         <TableCell>

@@ -47,29 +47,29 @@ export const Debug = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
       <Card padded={false} className="w-full max-w-2xl shadow-lg">
         <div className="p-8">
-          <h1 className="text-2xl font-semibold serif text-slate-900 mb-6">
+          <h1 className="text-2xl font-semibold serif text-fg mb-6">
             Debug Page
           </h1>
 
           <div className="mb-6">
-            <h2 className="text-lg font-medium text-slate-900 mb-3">Environment</h2>
-            <div className="bg-slate-100 rounded p-4 text-sm font-mono text-slate-700 whitespace-pre-wrap">
+            <h2 className="text-lg font-medium text-fg mb-3">Environment</h2>
+            <div className="bg-surface-muted rounded p-4 text-sm font-mono text-fg whitespace-pre-wrap">
               {envStatus}
             </div>
           </div>
 
           <div className="mb-6">
-            <h2 className="text-lg font-medium text-slate-900 mb-3">Supabase Status</h2>
-            <div className={`p-3 rounded ${supabaseStatus.includes("ERROR") || supabaseStatus.includes("NOT") ? "bg-danger-50 text-danger-700 border border-danger-100" : "bg-success-50 text-success-700 border border-success-100"}`}>
+            <h2 className="text-lg font-medium text-fg mb-3">Supabase Status</h2>
+            <div className={`p-3 rounded ${supabaseStatus.includes("ERROR") || supabaseStatus.includes("NOT") ? "bg-state-danger-soft text-state-danger border border-state-danger-border" : "bg-state-success-soft text-state-success border border-state-success-border"}`}>
               {supabaseStatus}
             </div>
           </div>
 
           <div className="mb-6">
-            <h2 className="text-lg font-medium text-slate-900 mb-3">Console Logs</h2>
+            <h2 className="text-lg font-medium text-fg mb-3">Console Logs</h2>
             <div className="bg-slate-900 text-green-400 rounded p-4 text-xs font-mono h-48 overflow-y-auto whitespace-pre-wrap">
               {logs.join("\n")}
             </div>

@@ -23,7 +23,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-sm font-medium text-fg"
           >
             {label}
           </label>
@@ -32,11 +32,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           ref={ref}
           className={cn(
-            "min-h-[120px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs",
-            "placeholder:text-slate-400 transition-colors duration-150",
-            "hover:border-slate-400",
+            "min-h-[120px] w-full rounded-md border border-line-strong bg-field px-3 py-2 text-sm text-fg shadow-xs",
+            "placeholder:text-fg-faint transition-colors duration-150",
+            "hover:border-line-strong",
             "focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
-            "disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500",
+            "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle",
             error &&
               "border-danger-500 focus:border-danger-500 focus-visible:ring-danger-500/30",
             className
@@ -48,14 +48,14 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {error && (
           <p
             id={`${textareaId}-error`}
-            className="text-xs text-danger-600"
+            className="text-xs text-state-danger"
             role="alert"
           >
             {error}
           </p>
         )}
         {helper && !error && (
-          <p id={`${textareaId}-helper`} className="text-xs text-slate-500">
+          <p id={`${textareaId}-helper`} className="text-xs text-fg-subtle">
             {helper}
           </p>
         )}
