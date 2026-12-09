@@ -1367,3 +1367,15 @@ create policy "assets_select_all" on public.assets for select using (true);
 
 create policy "assets_insert_admin" on public.assets
   for insert with check (public.is_admin_role());
+
+-- Demo login directory: readable by the public login page, writable only by
+-- the service-role seed function. This is intentionally demo-only.
+alter table public.demo_accounts enable row level security;
+
+drop policy if exists "demo_accounts_read" on public.demo_accounts;
+create policy "demo_accounts_read" on public.demo_accounts
+  for select to anon, authenticated
+  using (is_active = true);
+
+grant select on public.demo_accounts to anon, authenticated;
+revoke insert, update, delete on public.demo_accounts from anon, authenticated;

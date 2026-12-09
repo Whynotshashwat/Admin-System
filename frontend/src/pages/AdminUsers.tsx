@@ -3,6 +3,7 @@ import {
   Check,
   Clock,
   Copy,
+  Database,
   KeyRound,
   Pencil,
   Plus,
@@ -92,6 +93,7 @@ export const AdminUsers = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
+  const [seedingDemo, setSeedingDemo] = useState(false);
 
   const [addModal, setAddModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -147,6 +149,54 @@ export const AdminUsers = () => {
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
+
+  const seedDemoAccounts = async () => {
+    if (!supabase) return;
+    if (
+      !window.confirm(
+        "Create or refresh all 28 demo accounts and their sample academic records?"
+      )
+    ) {
+      return;
+    }
+
+    setSeedingDemo(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const { data, error: functionError } = await supabase.functions.invoke(
+        "seed-demo-users",
+        { body: {} }
+      );
+
+      if (functionError) {
+        throw new Error(
+          functionError.message ||
+            "The seed-demo-users function is not deployed yet."
+        );
+      }
+      if (data?.error) throw new Error(data.error);
+
+      if (Array.isArray(data?.errors) && data.errors.length > 0) {
+        setNotice(
+          `Seeded ${data.seeded ?? 0} of ${data.expected ?? 0} accounts. ${
+            data.errors.length
+          } item(s) need attention: ${data.errors.slice(0, 3).join(" · ")}`
+        );
+      } else {
+        setNotice(
+          `Seeded ${data?.seeded ?? 0} demo accounts and their sample records.`
+        );
+      }
+
+      await loadUsers();
+    } catch (err: any) {
+      setError(err.message || "Failed to seed demo accounts");
+    } finally {
+      setSeedingDemo(false);
+    }
+  };
 
   const openAdd = () => {
     setForm({ ...emptyForm });
@@ -395,17 +445,26 @@ export const AdminUsers = () => {
 
   const toggleUserStatus = async (userItem: any) => {
     if (!supabase || !user) return;
-    const newStatus = userItem.status === "active" ? "suspended" : "active";
+    const wasActive = userItem.status === "active";
+    const newStatus = wasActive ? "suspended" : "active";
     setError(null);
     setNotice(null);
     try {
+      const payload: Record<string, unknown> = {
+        status: newStatus,
+        is_active: newStatus === "active",
+        updated_at: new Date().toISOString(),
+      };
+
+      if (newStatus === "active") {
+        payload.terminated_at = null;
+        payload.termination_reason = null;
+        payload.terminated_by = null;
+      }
+
       const { error: updateError } = await supabase
         .from("users")
-        .update({
-          status: newStatus,
-          is_active: newStatus === "active",
-          updated_at: new Date().toISOString(),
-        })
+        .update(payload)
         .eq("id", userItem.id);
 
       if (updateError) throw updateError;
@@ -414,17 +473,17 @@ export const AdminUsers = () => {
         {
           admin_id: user.id,
           target_user_id: userItem.id,
-          action: userItem.status === "active" ? "suspend" : "reactivate",
-          reason: `User ${
-            userItem.status === "active" ? "suspended" : "reactivated"
-          } by admin`,
+          action: wasActive ? "suspend" : "reactivate",
+          reason: `User ${wasActive ? "suspended" : "reactivated"} by admin`,
         },
       ]);
 
       setNotice(
         newStatus === "suspended"
           ? "User suspended."
-          : "User activated."
+          : userItem.status === "terminated"
+            ? "User reactivated."
+            : "User activated."
       );
       await loadUsers();
     } catch (err: any) {
@@ -517,12 +576,25 @@ export const AdminUsers = () => {
             Create accounts, assign roles and manage access
           </p>
         </div>
-        {canCreate && (
-          <Button onClick={openAdd} className="w-fit">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add User
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {user.role === "system_admin" && (
+            <Button
+              variant="outline"
+              onClick={seedDemoAccounts}
+              disabled={seedingDemo}
+              className="w-fit"
+            >
+              <Database className="h-4 w-4" aria-hidden="true" />
+              {seedingDemo ? "Seeding demo data…" : "Seed demo accounts"}
+            </Button>
+          )}
+          {canCreate && (
+            <Button onClick={openAdd} className="w-fit">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add User
+            </Button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -629,9 +701,7 @@ export const AdminUsers = () => {
                               variant="ghost"
                               size="sm"
                               onClick={() => toggleUserStatus(item)}
-                              disabled={
-                                item.status === "terminated" || isSelf
-                              }
+                              disabled={isSelf}
                             >
                               {item.status === "active" ? (
                                 <>

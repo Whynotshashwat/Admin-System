@@ -645,3 +645,28 @@ create index idx_student_parent_student on public.student_parent(student_id);
 create index idx_student_parent_parent on public.student_parent(parent_user_id);
 create index idx_admin_actions_admin on public.admin_actions(admin_id);
 create index idx_admin_actions_target on public.admin_actions(target_user_id);
+
+-- ============================================================
+-- DEMO LOGIN DIRECTORY (DEMO ONLY)
+-- Plaintext demo credentials for the presentation login switcher.
+-- Drop this table and the seed function before production.
+-- ============================================================
+create table if not exists public.demo_accounts (
+  id uuid primary key default uuid_generate_v4(),
+  email text unique not null,
+  password text not null,
+  role text not null,
+  department_code text,
+  label text not null,
+  group_name text not null default 'Administration',
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists demo_accounts_group_sort_idx
+  on public.demo_accounts (group_name, sort_order);
+
+comment on table public.demo_accounts is
+  'DEMO ONLY: plaintext credentials for the login-page role switcher. Drop before production.';
