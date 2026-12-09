@@ -619,6 +619,82 @@ create policy "fee_payments_select_scope" on public.fee_payments
     )
   );
 
+-- Atomically record a fee payment and update the fee balance.
+create or replace function public.record_fee_payment(
+  p_fee_id uuid,
+  p_amount numeric,
+  p_mode text,
+  p_transaction_id text default null,
+  p_receipt_no text default null,
+  p_payment_date timestamptz default now()
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_fee public.fees%rowtype;
+  v_receipt text;
+  v_outstanding numeric;
+  v_new_paid numeric;
+begin
+  if not (
+    public.is_admin_role()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid()
+        and u.role in ('accounts_officer','cashier','registrar')
+    )
+  ) then
+    raise exception 'Not authorised to record fee payments';
+  end if;
+
+  if p_mode is null or btrim(p_mode) = '' then
+    raise exception 'Payment mode is required';
+  end if;
+
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Payment amount must be greater than zero';
+  end if;
+
+  select * into v_fee from public.fees where id = p_fee_id for update;
+  if not found then
+    raise exception 'Fee record not found';
+  end if;
+
+  v_outstanding := coalesce(v_fee.amount, 0) - coalesce(v_fee.paid_amount, 0);
+  if p_amount > v_outstanding then
+    raise exception 'Amount exceeds outstanding balance of %', v_outstanding;
+  end if;
+
+  v_receipt := coalesce(
+    nullif(btrim(p_receipt_no), ''),
+    'RCPT-' || to_char(now(), 'YYYYMMDD') || '-' ||
+      upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6))
+  );
+
+  insert into public.fee_payments
+    (fee_id, amount, payment_date, payment_mode, transaction_id, receipt_no)
+  values
+    (p_fee_id, p_amount, coalesce(p_payment_date, now()), p_mode,
+     nullif(btrim(p_transaction_id), ''), v_receipt);
+
+  v_new_paid := coalesce(v_fee.paid_amount, 0) + p_amount;
+
+  update public.fees
+  set paid_amount = v_new_paid,
+      status = case when v_new_paid >= v_fee.amount then 'paid' else 'partial' end,
+      updated_at = now()
+  where id = p_fee_id;
+
+  return v_receipt;
+end;
+$$;
+
+revoke all on function public.record_fee_payment(uuid, numeric, text, text, text, timestamptz) from public;
+grant execute on function public.record_fee_payment(uuid, numeric, text, text, text, timestamptz) to authenticated;
+
 -- ------------------------------------------------------------------
 -- PAYROLL
 -- ------------------------------------------------------------------
