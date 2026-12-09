@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   Button,
   Input,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -20,6 +21,9 @@ import { hasAnyRole, FINANCE_ROLES, ACADEMIC_ROLES } from "@/lib/auth";
 export const Students = () => {
   const { user, isLoading } = useAuth();
   const [students, setStudents] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
+  const [semesters, setSemesters] = useState<any[]>([]);
+  const [classes, setClasses] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -60,6 +64,29 @@ export const Students = () => {
     };
     loadStudents();
   }, [user, isSupabaseConfigured, supabase]);
+
+  useEffect(() => {
+    const loadReferenceData = async () => {
+      if (!isSupabaseConfigured || !supabase) return;
+      try {
+        const [branchRes, semesterRes, classRes] = await Promise.all([
+          supabase.from("branches").select("id, name, code").order("name"),
+          supabase
+            .from("semesters")
+            .select("id, name, number, branch_id")
+            .order("number"),
+          supabase.from("classes").select("id, name, semester_id").order("name"),
+        ]);
+        if (!branchRes.error) setBranches(branchRes.data || []);
+        if (!semesterRes.error) setSemesters(semesterRes.data || []);
+        if (!classRes.error) setClasses(classRes.data || []);
+      } catch (err) {
+        // Reference data is optional — never block the page on it.
+        console.warn("Failed to load academic reference data:", err);
+      }
+    };
+    loadReferenceData();
+  }, [isSupabaseConfigured, supabase]);
 
   if (isLoading) {
     return (
@@ -170,30 +197,85 @@ export const Students = () => {
                   placeholder="parent@email.com"
                 />
               </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Branch ID</label>
-                <Input
-                  type="text"
-                  value={formData.branch_id}
-                  onChange={(e) => setFormData({ ...formData, branch_id: e.target.value })}
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Semester ID</label>
-                <Input
-                  type="text"
-                  value={formData.semester_id}
-                  onChange={(e) => setFormData({ ...formData, semester_id: e.target.value })}
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-slate-600">Class ID</label>
-                <Input
-                  type="text"
-                  value={formData.class_id}
-                  onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
-                />
-              </div>
+              <Select
+                label="Branch"
+                value={formData.branch_id}
+                helper={
+                  branches.length === 0
+                    ? "No branches yet — add them under Academics"
+                    : undefined
+                }
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    branch_id: e.target.value,
+                    semester_id: "",
+                    class_id: "",
+                  })
+                }
+              >
+                <option value="">Select branch…</option>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                    {branch.code ? ` (${branch.code})` : ""}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Semester"
+                value={formData.semester_id}
+                helper={
+                  semesters.length === 0
+                    ? "No semesters yet — add them under Academics"
+                    : undefined
+                }
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    semester_id: e.target.value,
+                    class_id: "",
+                  })
+                }
+              >
+                <option value="">Select semester…</option>
+                {semesters
+                  .filter(
+                    (semester) =>
+                      !formData.branch_id ||
+                      semester.branch_id === formData.branch_id
+                  )
+                  .map((semester) => (
+                    <option key={semester.id} value={semester.id}>
+                      {semester.name}
+                    </option>
+                  ))}
+              </Select>
+              <Select
+                label="Class"
+                value={formData.class_id}
+                helper={
+                  classes.length === 0
+                    ? "No classes yet — add them under Academics"
+                    : undefined
+                }
+                onChange={(e) =>
+                  setFormData({ ...formData, class_id: e.target.value })
+                }
+              >
+                <option value="">Select class…</option>
+                {classes
+                  .filter(
+                    (cls) =>
+                      !formData.semester_id ||
+                      cls.semester_id === formData.semester_id
+                  )
+                  .map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      Class {cls.name}
+                    </option>
+                  ))}
+              </Select>
               <div className="flex flex-col gap-2">
                 <label className="text-sm font-medium text-slate-600">Admission Date</label>
                 <Input
