@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MessageCircle,
+  UserCog,
   X,
 } from "lucide-react";
 import type { Role } from "@/types";
@@ -38,6 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Accounts", href: "/accounts", icon: CreditCard, roles: ["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal", "system_admin"] },
   { label: "Placement", href: "/placement", icon: Briefcase, roles: ["board", "principal", "dean", "hod", "teacher", "system_admin"] },
   { label: "Messages", href: "/messages", icon: MessageCircle, roles: ["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff", "system_admin"] },
+  { label: "User Management", href: "/admin/users", icon: UserCog, roles: ["board", "principal", "system_admin", "registrar"] },
   { label: "Settings", href: "/settings", icon: Shield, roles: ["board", "principal", "system_admin", "registrar"] },
 ];
 
