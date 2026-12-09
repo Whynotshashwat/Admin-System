@@ -14,7 +14,7 @@ $$;
 
 create or replace function public.is_admin_role()
 returns boolean language sql stable security definer as $$
-  select role in ('board','principal') from public.users where id = auth.uid();
+  select role in ('board','principal','system_admin') from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_academic_lead()
@@ -36,6 +36,34 @@ $$;
 create or replace function public.is_active_user()
 returns boolean language sql stable security definer as $$
   select is_active = true and status = 'active' from public.users where id = auth.uid();
+$$;
+
+-- Parent self-registration: link the signed-in parent to a student by
+-- enrollment number. SECURITY DEFINER so the parent does not need read
+-- access to the students table before the link exists.
+create or replace function public.link_parent_to_student(p_enrollment text)
+returns uuid language plpgsql security definer as $$
+declare
+  v_student_id uuid;
+begin
+  if not public.is_parent() then
+    raise exception 'Only parent accounts can link a student';
+  end if;
+
+  select id into v_student_id
+    from public.students
+   where enrollment_no = p_enrollment;
+
+  if v_student_id is null then
+    raise exception 'Student enrollment number not found';
+  end if;
+
+  insert into public.student_parent (student_id, parent_user_id, relationship, is_primary)
+  values (v_student_id, auth.uid(), 'parent', true)
+  on conflict (student_id, parent_user_id) do nothing;
+
+  return v_student_id;
+end;
 $$;
 
 -- ------------------------------------------------------------------
@@ -110,6 +138,11 @@ create policy "users_select_admin" on public.users
 -- Only admins can insert users
 create policy "users_insert_admin" on public.users
   for insert with check (public.is_admin_role());
+
+-- Self-registration: a new signup may create their own PARENT profile only.
+-- (Staff/students are created by an administrator.)
+create policy "users_insert_self_parent" on public.users
+  for insert with check (id = auth.uid() and role = 'parent');
 
 -- Only admins can update users (terminate, suspend, etc.)
 create policy "users_update_admin" on public.users
@@ -558,7 +591,7 @@ create policy "fee_payments_insert_cashier" on public.fee_payments
     )
   );
 
-create policy "fee_payments_select_scope" on public.feepayments
+create policy "fee_payments_select_scope" on public.fee_payments
   for select using (
     public.is_admin_role()
     or exists (

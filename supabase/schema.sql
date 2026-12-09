@@ -59,19 +59,6 @@ create table public.role_permissions (
 );
 
 -- ------------------------------------------------------------------
--- STUDENT-PARENT LINKAGE (many-to-many)
--- ------------------------------------------------------------------
-create table public.student_parent (
-  id uuid primary key default uuid_generate_v4(),
-  student_id uuid not null references public.students(id) on delete cascade,
-  parent_user_id uuid not null references public.users(id) on delete cascade,
-  relationship varchar(20) default 'parent', -- father, mother, guardian
-  is_primary boolean default true,
-  created_at timestamptz default now(),
-  unique (student_id, parent_user_id)
-);
-
--- ------------------------------------------------------------------
 -- ADMIN ACTIONS AUDIT LOG
 -- ------------------------------------------------------------------
 create table public.admin_actions (
@@ -240,6 +227,19 @@ create table public.students (
   status text default 'active', -- active, inactive, graduated, withdrawn, suspended
   created_at timestamptz default now(),
   updated_at timestamptz default now()
+);
+
+-- ------------------------------------------------------------------
+-- STUDENT-PARENT LINKAGE (many-to-many) — must come after students
+-- ------------------------------------------------------------------
+create table public.student_parent (
+  id uuid primary key default uuid_generate_v4(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  parent_user_id uuid not null references public.users(id) on delete cascade,
+  relationship varchar(20) default 'parent', -- father, mother, guardian
+  is_primary boolean default true,
+  created_at timestamptz default now(),
+  unique (student_id, parent_user_id)
 );
 
 -- ------------------------------------------------------------------

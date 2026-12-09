@@ -40,13 +40,14 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Settings", href: "/settings", icon: Shield, roles: ["board", "principal", "system_admin", "registrar"] },
 ];
 
-export const Sidebar = ({ collapsed }: { collapsed: boolean }) => {
+export const Sidebar = ({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const role = user?.role as Role | undefined;
 
+  // system_admin is an IT superuser: show every module, matching routes.tsx.
   const visibleItems = NAV_ITEMS.filter((item) =>
-    role ? hasAnyRole(role, item.roles) : false
+    role ? role === "system_admin" || hasAnyRole(role, item.roles) : false
   );
 
   return (
@@ -66,7 +67,7 @@ export const Sidebar = ({ collapsed }: { collapsed: boolean }) => {
           </h1>
         )}
         <button
-          onClick={() => {}}
+          onClick={onToggle}
           className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           aria-label="Toggle navigation"
         >
@@ -184,7 +185,7 @@ export const Layout = ({
   const [collapsed, setCollapsed] = useState(false);
   return (
     <div className="flex h-screen bg-slate-50">
-      <Sidebar collapsed={collapsed} />
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className={cn("flex-1 flex flex-col overflow-hidden", collapsed ? "ml-16" : "ml-64")}>
         <Topbar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
         <main className="flex-1 overflow-y-auto p-6 lg:p-8">{children}</main>
