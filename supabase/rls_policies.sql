@@ -50,6 +50,12 @@ returns boolean language sql stable security definer as $$
   from public.users where id = auth.uid();
 $$;
 
+create or replace function public.is_user_manager()
+returns boolean language sql stable security definer as $$
+  select role in ('board','principal','registrar','system_admin')
+  from public.users where id = auth.uid();
+$$;
+
 -- Parent self-registration: link the signed-in parent to a student by
 -- enrollment number. SECURITY DEFINER so the parent does not need read
 -- access to the students table before the link exists.
@@ -145,11 +151,11 @@ create policy "users_select_own" on public.users
 
 -- Admins can see all users
 create policy "users_select_admin" on public.users
-  for select using (public.is_admin_role());
+  for select using (public.is_user_manager());
 
 -- Only admins can insert users
 create policy "users_insert_admin" on public.users
-  for insert with check (public.is_admin_role());
+  for insert with check (public.is_user_manager());
 
 -- Self-registration: a new signup may create their own PARENT profile only.
 -- (Staff/students are created by an administrator.)
@@ -158,11 +164,29 @@ create policy "users_insert_self_parent" on public.users
 
 -- Only admins can update users (terminate, suspend, etc.)
 create policy "users_update_admin" on public.users
-  for update using (public.is_admin_role());
+  for update using (public.is_user_manager());
 
 -- Only admins can delete users
 create policy "users_delete_admin" on public.users
-  for delete using (public.is_admin_role());
+  for delete using (public.is_user_manager());
+
+-- Role escalation guard: only a system_admin may change an existing role.
+create or replace function public.guard_user_role_change()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.role is distinct from old.role then
+    if not public.is_system_admin() then
+      raise exception 'Only a system administrator can change user roles';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists users_guard_role on public.users;
+create trigger users_guard_role
+  before update on public.users
+  for each row execute function public.guard_user_role_change();
 
 -- ------------------------------------------------------------------
 -- STUDENT-PARENT LINKAGE
@@ -184,11 +208,11 @@ create policy "student_parent_insert_admin" on public.student_parent
 -- ------------------------------------------------------------------
 -- Only admins can see audit logs
 create policy "admin_actions_select_admin" on public.admin_actions
-  for select using (public.is_admin_role());
+  for select using (public.is_user_manager());
 
 -- Only admins can insert audit logs
 create policy "admin_actions_insert_admin" on public.admin_actions
-  for insert with check (public.is_admin_role());
+  for insert with check (public.is_user_manager());
 
 -- ------------------------------------------------------------------
 -- REFERENCE TABLES (read-only for all authenticated users)
