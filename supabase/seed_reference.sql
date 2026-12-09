@@ -84,3 +84,11 @@ values
   ('Maternity/Paternity Leave', 90, false, true),
   ('Duty Leave', 10, true, false)
 on conflict (name) do nothing;
+
+-- System settings --------------------------------------------------
+insert into public.system_settings (key, value)
+values
+  ('notice_default_audience', 'all'),
+  ('notice_default_expiry_days', '30'),
+  ('notice_default_pinned', 'false')
+on conflict (key) do nothing;

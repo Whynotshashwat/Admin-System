@@ -4,6 +4,7 @@ import {
   Clock,
   Copy,
   KeyRound,
+  Pencil,
   Plus,
   Search,
   Shield,
@@ -77,6 +78,13 @@ type Credentials = {
   role: string;
 };
 
+const emptyEditForm = {
+  first_name: "",
+  last_name: "",
+  phone: "",
+  role: "teacher" as Role,
+};
+
 export const AdminUsers = () => {
   const { user, isLoading } = useAuth();
   const [users, setUsers] = useState<any[]>([]);
@@ -89,7 +97,16 @@ export const AdminUsers = () => {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ ...emptyForm });
   const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const [credentialsKind, setCredentialsKind] = useState<"created" | "reset">(
+    "created"
+  );
   const [copied, setCopied] = useState(false);
+
+  const [editModal, setEditModal] = useState(false);
+  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [editForm, setEditForm] = useState({ ...emptyEditForm });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [resettingId, setResettingId] = useState<string | null>(null);
 
   const role = user?.role as string | undefined;
   const canManage = hasAnyRole(role, [
@@ -192,6 +209,7 @@ export const AdminUsers = () => {
         last_name: data.user.last_name,
         role: data.user.role,
       });
+      setCredentialsKind("created");
       setAddModal(false);
       setNotice("User account created.");
       await loadUsers();
@@ -215,6 +233,154 @@ export const AdminUsers = () => {
     }
   };
 
+  const openEdit = (item: any) => {
+    setEditingUser(item);
+    setEditForm({
+      first_name: item.first_name ?? "",
+      last_name: item.last_name ?? "",
+      phone: item.phone ?? "",
+      role: (item.role ?? "teacher") as Role,
+    });
+    setError(null);
+    setNotice(null);
+    setEditModal(true);
+  };
+
+  const saveEdit = async () => {
+    if (!supabase || !user || !editingUser) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const firstName = editForm.first_name.trim();
+      const lastName = editForm.last_name.trim();
+      if (!firstName || !lastName) {
+        throw new Error("First and last name are required.");
+      }
+
+      const isSelf = editingUser.id === user.id;
+      const roleChanged = editForm.role !== editingUser.role;
+
+      if (roleChanged && role !== "system_admin") {
+        throw new Error("Only a system administrator can change roles.");
+      }
+      if (roleChanged && isSelf) {
+        throw new Error("You cannot change your own role.");
+      }
+      if (
+        roleChanged &&
+        !window.confirm(
+          `Change ${editingUser.first_name} ${editingUser.last_name}'s role from ${roleLabel(
+            editingUser.role
+          )} to ${roleLabel(editForm.role)}?`
+        )
+      ) {
+        return;
+      }
+
+      setSavingEdit(true);
+
+      const payload: Record<string, unknown> = {
+        first_name: firstName,
+        last_name: lastName,
+        phone: editForm.phone.trim() || null,
+        updated_at: new Date().toISOString(),
+      };
+      if (roleChanged) payload.role = editForm.role;
+
+      const { error: updateError } = await supabase
+        .from("users")
+        .update(payload)
+        .eq("id", editingUser.id);
+      if (updateError) throw updateError;
+
+      await supabase.from("admin_actions").insert([
+        {
+          admin_id: user.id,
+          target_user_id: editingUser.id,
+          action: roleChanged ? "role_change" : "update",
+          reason: roleChanged
+            ? `Role changed from ${editingUser.role} to ${editForm.role}`
+            : "User details updated by admin",
+        },
+      ]);
+
+      setNotice("User updated.");
+      setEditModal(false);
+      setEditingUser(null);
+      await loadUsers();
+    } catch (err: any) {
+      setError(err.message || "Failed to update user.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const resetPassword = async (userItem: any) => {
+    if (!supabase || !canCreate || userItem.id === user?.id) return;
+    if (userItem.role === "system_admin" && role !== "system_admin") {
+      setError("Only a system administrator can reset another system administrator's password.");
+      return;
+    }
+    if (
+      !window.confirm(
+        `Reset the password for ${userItem.first_name} ${userItem.last_name}? Their current password will stop working immediately.`
+      )
+    ) {
+      return;
+    }
+
+    setResettingId(userItem.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke(
+        "admin-reset-password",
+        { body: { user_id: userItem.id } }
+      );
+
+      if (fnError) {
+        let message = fnError.message || "Failed to reset the password.";
+        const context = (fnError as any).context;
+        if (context && typeof context.json === "function") {
+          try {
+            const body = await context.json();
+            if (body?.error) message = body.error;
+          } catch {
+            // Keep the original message when the body cannot be parsed.
+          }
+        }
+        if (/failed to send|not found|404/i.test(message)) {
+          message +=
+            " Make sure the admin-reset-password Edge Function is deployed in Supabase.";
+        }
+        throw new Error(message);
+      }
+
+      if (!data?.temporary_password) {
+        throw new Error(
+          "The password was changed but no temporary password was returned. Reset it from the Supabase dashboard if needed."
+        );
+      }
+
+      setCredentials({
+        email: data.user?.email ?? userItem.email,
+        password: data.temporary_password,
+        first_name: data.user?.first_name ?? userItem.first_name,
+        last_name: data.user?.last_name ?? userItem.last_name,
+        role: data.user?.role ?? userItem.role,
+      });
+      setCredentialsKind("reset");
+      setNotice(
+        `Password reset for ${userItem.first_name} ${userItem.last_name}.`
+      );
+      await loadUsers();
+    } catch (err: any) {
+      setError(err.message || "Failed to reset the password.");
+    } finally {
+      setResettingId(null);
+    }
+  };
+
   const toggleUserStatus = async (userItem: any) => {
     if (!supabase || !user) return;
     const newStatus = userItem.status === "active" ? "suspended" : "active";
@@ -223,7 +389,11 @@ export const AdminUsers = () => {
     try {
       const { error: updateError } = await supabase
         .from("users")
-        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .update({
+          status: newStatus,
+          is_active: newStatus === "active",
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", userItem.id);
 
       if (updateError) throw updateError;
@@ -419,6 +589,32 @@ export const AdminUsers = () => {
                           <div className="flex flex-wrap items-center gap-2">
                             <Button
                               variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Edit ${item.first_name} ${item.last_name}`}
+                              title="Edit details"
+                              onClick={() => openEdit(item)}
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                            {canCreate &&
+                              !isSelf &&
+                              item.status === "active" && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`Reset password for ${item.first_name} ${item.last_name}`}
+                                  title="Reset password"
+                                  onClick={() => resetPassword(item)}
+                                  disabled={resettingId === item.id}
+                                >
+                                  <KeyRound
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              )}
+                            <Button
+                              variant="ghost"
                               size="sm"
                               onClick={() => toggleUserStatus(item)}
                               disabled={
@@ -541,10 +737,122 @@ export const AdminUsers = () => {
       </Modal>
 
       <Modal
+        isOpen={editModal}
+        onClose={() => {
+          if (savingEdit) return;
+          setEditModal(false);
+          setEditingUser(null);
+        }}
+        title="Edit User"
+        description={
+          editingUser
+            ? `Update the account details for ${editingUser.first_name} ${editingUser.last_name}.`
+            : "Update the account details."
+        }
+        size="lg"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditModal(false);
+                setEditingUser(null);
+              }}
+              disabled={savingEdit}
+            >
+              Cancel
+            </Button>
+            <Button onClick={saveEdit} disabled={savingEdit}>
+              {savingEdit ? "Saving…" : "Save Changes"}
+            </Button>
+          </>
+        }
+      >
+        {editingUser && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="First name"
+              value={editForm.first_name}
+              onChange={(e) =>
+                setEditForm({ ...editForm, first_name: e.target.value })
+              }
+              required
+            />
+            <Input
+              label="Last name"
+              value={editForm.last_name}
+              onChange={(e) =>
+                setEditForm({ ...editForm, last_name: e.target.value })
+              }
+              required
+            />
+            <Input
+              label="Email"
+              value={editingUser.email}
+              disabled
+              readOnly
+              className="sm:col-span-2"
+              helper="Sign-in email changes are not supported from this page."
+            />
+            <Input
+              label="Phone"
+              type="tel"
+              value={editForm.phone}
+              onChange={(e) =>
+                setEditForm({ ...editForm, phone: e.target.value })
+              }
+              placeholder="Optional"
+            />
+            {role === "system_admin" ? (
+              <Select
+                label="Role"
+                value={editForm.role}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, role: e.target.value as Role })
+                }
+                disabled={editingUser.id === user.id}
+                helper={
+                  editingUser.id === user.id
+                    ? "You cannot change your own role."
+                    : "Role changes take effect on the user's next request."
+                }
+              >
+                {availableRoles.map((option) => (
+                  <option key={option} value={option}>
+                    {roleLabel(option)}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium text-slate-700">
+                  Role
+                </span>
+                <div className="flex h-10 items-center">
+                  <Badge variant="outline">{roleLabel(editingUser.role)}</Badge>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Only a system administrator can change roles.
+                </p>
+              </div>
+            )}
+            <Alert variant="info" className="sm:col-span-2">
+              Name and phone changes apply immediately. Use Reset password for a
+              one-time temporary password — existing passwords cannot be viewed.
+            </Alert>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
         isOpen={Boolean(credentials)}
         onClose={() => setCredentials(null)}
-        title="User created"
-        description="Share these credentials securely. The password is shown only once."
+        title={credentialsKind === "created" ? "User created" : "Password reset"}
+        description={
+          credentialsKind === "created"
+            ? "Share these credentials securely. The password is shown only once."
+            : "The previous password no longer works. Share this temporary password securely; it is shown only once."
+        }
         footer={
           <Button onClick={() => setCredentials(null)}>Done</Button>
         }

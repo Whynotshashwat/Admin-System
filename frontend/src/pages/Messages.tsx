@@ -31,6 +31,44 @@ const NOTICE_TYPES = [
 
 const AUDIENCES = ["all", "students", "staff", "parents"] as const;
 
+type NoticeDefaults = {
+  audience: (typeof AUDIENCES)[number];
+  expiryDays: number;
+  pinned: boolean;
+};
+
+const DEFAULT_PREFERENCES: NoticeDefaults = {
+  audience: "all",
+  expiryDays: 30,
+  pinned: false,
+};
+
+const formatDateInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const dateInDays = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return formatDateInput(date);
+};
+
+const toDateInput = (value?: string | null) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return formatDateInput(date);
+};
+
+const isExpired = (value?: string | null) => {
+  if (!value) return false;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.getTime() <= Date.now();
+};
+
 const emptyForm = {
   title: "",
   content: "",
@@ -53,6 +91,8 @@ export const Messages = () => {
   const [editing, setEditing] = useState<any | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
+  const [preferences, setPreferences] =
+    useState<NoticeDefaults>(DEFAULT_PREFERENCES);
 
   const role = user?.role as string | undefined;
   const canPublish = hasAnyRole(role, [
@@ -103,9 +143,53 @@ export const Messages = () => {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!supabase || !isSupabaseConfigured || !canPublish) return;
+    let mounted = true;
+
+    (async () => {
+      const { data } = await supabase
+        .from("system_settings")
+        .select("key, value");
+
+      if (!mounted || !data) return;
+      const map: Record<string, string> = {};
+      data.forEach((row: { key: string; value: string }) => {
+        map[row.key] = row.value;
+      });
+
+      const audience = AUDIENCES.includes(
+        map.notice_default_audience as (typeof AUDIENCES)[number]
+      )
+        ? (map.notice_default_audience as (typeof AUDIENCES)[number])
+        : DEFAULT_PREFERENCES.audience;
+      const expiryDays = Number(map.notice_default_expiry_days);
+
+      setPreferences({
+        audience,
+        expiryDays: Number.isFinite(expiryDays)
+          ? Math.min(Math.max(expiryDays, 0), 365)
+          : DEFAULT_PREFERENCES.expiryDays,
+        pinned: map.notice_default_pinned === "true",
+      });
+    })().catch(() => {
+      // Keep the built-in defaults when preferences cannot be loaded.
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [canPublish]);
+
   const openCreate = () => {
     setEditing(null);
-    setForm({ ...emptyForm });
+    setForm({
+      ...emptyForm,
+      audience: preferences.audience,
+      expiry_date:
+        preferences.expiryDays > 0 ? dateInDays(preferences.expiryDays) : "",
+      is_pinned: preferences.pinned,
+    });
     setError(null);
     setNotice(null);
     setModalOpen(true);
@@ -119,7 +203,7 @@ export const Messages = () => {
       notice_type: item.notice_type ?? "general",
       audience: item.audience ?? "all",
       department_id: item.department_id ?? "",
-      expiry_date: item.expiry_date ? String(item.expiry_date).slice(0, 10) : "",
+      expiry_date: toDateInput(item.expiry_date),
       is_pinned: Boolean(item.is_pinned),
     });
     setError(null);
@@ -138,13 +222,17 @@ export const Messages = () => {
       if (!title) throw new Error("Title is required.");
       if (!content) throw new Error("Notice content is required.");
 
+      const expiryDate = form.expiry_date
+        ? new Date(`${form.expiry_date}T23:59:59`).toISOString()
+        : null;
+
       const payload = {
         title,
         content,
         notice_type: form.notice_type,
         audience: form.audience,
         department_id: form.department_id || null,
-        expiry_date: form.expiry_date || null,
+        expiry_date: expiryDate,
         is_pinned: Boolean(form.is_pinned),
         updated_at: new Date().toISOString(),
       };
@@ -237,6 +325,8 @@ export const Messages = () => {
           item.departments?.name,
           item.users?.first_name,
           item.users?.last_name,
+          item.expiry_date,
+          isExpired(item.expiry_date) ? "expired" : "active",
         ]
           .filter(Boolean)
           .join(" ")
@@ -291,6 +381,7 @@ export const Messages = () => {
                   <TableHead>Department</TableHead>
                   <TableHead>Published By</TableHead>
                   <TableHead>Published</TableHead>
+                  <TableHead>Expires</TableHead>
                   {canPublish && <TableHead>Actions</TableHead>}
                 </TableRow>
               </TableHeader>
@@ -298,7 +389,7 @@ export const Messages = () => {
                 {filtered.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={canPublish ? 7 : 6}
+                      colSpan={canPublish ? 8 : 7}
                       className="py-8 text-center"
                     >
                       No notices found.
@@ -345,6 +436,18 @@ export const Messages = () => {
                         {item.publish_date
                           ? new Date(item.publish_date).toLocaleDateString()
                           : "—"}
+                      </TableCell>
+                      <TableCell>
+                        {item.expiry_date ? (
+                          <span className="flex flex-wrap items-center gap-2">
+                            {new Date(item.expiry_date).toLocaleDateString()}
+                            {isExpired(item.expiry_date) && (
+                              <Badge variant="danger">Expired</Badge>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">Never</span>
+                        )}
                       </TableCell>
                       {canPublish && (
                         <TableCell>
@@ -458,6 +561,7 @@ export const Messages = () => {
             onChange={(e) =>
               setForm({ ...form, expiry_date: e.target.value })
             }
+            helper="The notice stops appearing to its audience at the end of this day."
           />
           <Select
             label="Pin to top"
@@ -470,6 +574,12 @@ export const Messages = () => {
             <option value="false">No</option>
             <option value="true">Yes — keep at the top</option>
           </Select>
+          <Alert variant="info" className="sm:col-span-2">
+            Audience limits who can see the notice: students, staff, parents or
+            everyone. Expired notices are hidden from that audience, while
+            managers can still see them here. The default audience and expiry
+            come from Settings → System Config.
+          </Alert>
           <Textarea
             label="Content"
             rows={6}

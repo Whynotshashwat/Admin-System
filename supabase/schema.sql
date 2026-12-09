@@ -621,6 +621,13 @@ create table public.audit_logs (
   created_at timestamptz default now()
 );
 
+create table public.system_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz default now(),
+  updated_by uuid references public.users(id) on delete set null
+);
+
 -- ============================================================
 -- INDEXES
 -- ============================================================
@@ -633,6 +640,7 @@ create index idx_staff_department on public.staff(department_id);
 create index idx_marks_student on public.marks(student_id);
 create index idx_fees_student on public.fees(student_id);
 create index idx_notices_publish_date on public.notices(publish_date);
+create index idx_notices_expiry on public.notices(expiry_date);
 create index idx_student_parent_student on public.student_parent(student_id);
 create index idx_student_parent_parent on public.student_parent(parent_user_id);
 create index idx_admin_actions_admin on public.admin_actions(admin_id);

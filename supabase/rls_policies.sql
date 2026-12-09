@@ -14,23 +14,30 @@ $$;
 
 create or replace function public.is_admin_role()
 returns boolean language sql stable security definer as $$
-  select role in ('board','principal','system_admin') from public.users where id = auth.uid();
+  select role in ('board','principal','system_admin')
+    and is_active = true and status = 'active'
+  from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_academic_lead()
 returns boolean language sql stable security definer as $$
   select role in ('board','principal','vice_principal','dean','hod','registrar','system_admin')
+    and is_active = true and status = 'active'
   from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_system_admin()
 returns boolean language sql stable security definer as $$
-  select role = 'system_admin' from public.users where id = auth.uid();
+  select role = 'system_admin'
+    and is_active = true and status = 'active'
+  from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_parent()
 returns boolean language sql stable security definer as $$
-  select role = 'parent' from public.users where id = auth.uid();
+  select role = 'parent'
+    and is_active = true and status = 'active'
+  from public.users where id = auth.uid();
 $$;
 
 create or replace function public.is_active_user()
@@ -53,6 +60,7 @@ $$;
 create or replace function public.is_user_manager()
 returns boolean language sql stable security definer as $$
   select role in ('board','principal','registrar','system_admin')
+    and is_active = true and status = 'active'
   from public.users where id = auth.uid();
 $$;
 
@@ -60,7 +68,49 @@ create or replace function public.is_payroll_manager()
 returns boolean language sql stable security definer
 set search_path = public, pg_temp as $$
   select role = 'accounts_officer'
+    and is_active = true and status = 'active'
   from public.users where id = auth.uid();
+$$;
+
+-- Audience + expiry check used by the notices SELECT policy.
+create or replace function public.notice_visible(
+  p_audience text,
+  p_expiry timestamptz
+)
+returns boolean language sql stable security definer
+set search_path = public, pg_temp as $$
+  select case
+    when p_expiry is not null and p_expiry <= now() then false
+    when p_audience = 'all' then exists (
+      select 1 from public.users u
+      where u.id = auth.uid()
+        and u.is_active = true
+        and u.status = 'active'
+    )
+    when p_audience = 'students' then exists (
+      select 1 from public.users u
+      where u.id = auth.uid()
+        and u.role = 'student'
+        and u.is_active = true
+        and u.status = 'active'
+    )
+    when p_audience = 'parents' then exists (
+      select 1 from public.users u
+      where u.id = auth.uid()
+        and u.role = 'parent'
+        and u.is_active = true
+        and u.status = 'active'
+    )
+    when p_audience = 'staff' then exists (
+      select 1 from public.users u
+      where u.id = auth.uid()
+        and u.role is not null
+        and u.role not in ('student','parent','alumni')
+        and u.is_active = true
+        and u.status = 'active'
+    )
+    else false
+  end;
 $$;
 
 -- Parent self-registration: link the signed-in parent to a student by
@@ -137,6 +187,7 @@ alter table public.leave_types enable row level security;
 alter table public.leave_applications enable row level security;
 
 alter table public.notices enable row level security;
+alter table public.system_settings enable row level security;
 
 alter table public.transport_routes enable row level security;
 alter table public.transport_students enable row level security;
@@ -185,10 +236,56 @@ create policy "users_update_admin" on public.users
 create policy "users_delete_admin" on public.users
   for delete using (public.is_user_manager());
 
+-- Users edit their own name/phone through this RPC. It deliberately does not
+-- expose role, status, email or verification flags.
+create or replace function public.update_my_profile(
+  p_first_name text,
+  p_last_name text,
+  p_phone text default null
+)
+returns void language plpgsql security definer
+set search_path = public, pg_temp as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  if not coalesce(public.is_active_user(), false) then
+    raise exception 'Account is not active';
+  end if;
+
+  if btrim(coalesce(p_first_name, '')) = ''
+     or btrim(coalesce(p_last_name, '')) = '' then
+    raise exception 'First and last name are required';
+  end if;
+
+  update public.users
+  set first_name = btrim(p_first_name),
+      last_name = btrim(p_last_name),
+      phone = nullif(btrim(coalesce(p_phone, '')), ''),
+      updated_at = now()
+  where id = auth.uid();
+
+  if not found then
+    raise exception 'Profile not found';
+  end if;
+end;
+$$;
+
+revoke all on function public.update_my_profile(text, text, text) from public;
+grant execute on function public.update_my_profile(text, text, text) to authenticated;
+
 -- Role escalation guard: only a system_admin may change an existing role.
 create or replace function public.guard_user_role_change()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
+  if tg_op = 'INSERT' then
+    if new.role = 'system_admin' and not public.is_system_admin() then
+      raise exception 'Only a system administrator can create a system administrator';
+    end if;
+    return new;
+  end if;
+
   if new.role is distinct from old.role then
     if not public.is_system_admin() then
       raise exception 'Only a system administrator can change user roles';
@@ -200,7 +297,7 @@ $$;
 
 drop trigger if exists users_guard_role on public.users;
 create trigger users_guard_role
-  before update on public.users
+  before insert or update on public.users
   for each row execute function public.guard_user_role_change();
 
 -- ------------------------------------------------------------------
@@ -1114,7 +1211,15 @@ create policy "leave_applications_delete_own_pending" on public.leave_applicatio
 -- ------------------------------------------------------------------
 -- NOTICES
 -- ------------------------------------------------------------------
-create policy "notices_select_all" on public.notices for select using (true);
+create policy "notices_select_scope" on public.notices
+  for select using (
+    public.is_admin_role()
+    or public.is_academic_lead()
+    or (
+      auth.uid() is not null
+      and public.notice_visible(audience, expiry_date)
+    )
+  );
 
 create policy "notices_insert_publisher" on public.notices
   for insert with check (
@@ -1145,6 +1250,16 @@ create policy "notices_delete_publisher" on public.notices
       where u.id = auth.uid() and u.role = 'registrar'
     )
   );
+
+-- ------------------------------------------------------------------
+-- SYSTEM SETTINGS
+-- ------------------------------------------------------------------
+create policy "system_settings_manage_admin" on public.system_settings
+  for all using (public.is_user_manager())
+  with check (public.is_user_manager());
+
+create policy "system_settings_select_leads" on public.system_settings
+  for select using (public.is_academic_lead());
 
 -- ------------------------------------------------------------------
 -- SUPPORT SERVICES
