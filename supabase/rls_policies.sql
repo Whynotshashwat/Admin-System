@@ -881,6 +881,16 @@ create policy "notices_update_publisher" on public.notices
     )
   );
 
+create policy "notices_delete_publisher" on public.notices
+  for delete using (
+    public.is_admin_role()
+    or public.is_academic_lead()
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'registrar'
+    )
+  );
+
 -- ------------------------------------------------------------------
 -- SUPPORT SERVICES
 -- ------------------------------------------------------------------
