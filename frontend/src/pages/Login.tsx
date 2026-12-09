@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { GraduationCap, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Alert";
+import { DemoAccess } from "@/components/demo/DemoAccess";
+import type { DemoAccount } from "@/lib/demoAccounts";
 
 const CAPABILITIES = [
   "Role-aware access for every department",
@@ -18,6 +20,14 @@ export const Login = () => {
   const [form, setForm] = useState({ email: "", password: "" });
   const { login, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
+  const signInRef = useRef<HTMLButtonElement>(null);
+
+  const handleDemoSelect = (account: DemoAccount) => {
+    setForm({ email: account.email, password: account.password });
+    setError(null);
+    // Wait for the demo drawer (if open) to finish restoring focus first.
+    window.setTimeout(() => signInRef.current?.focus(), 50);
+  };
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +88,7 @@ export const Login = () => {
 
       {/* Sign-in form */}
       <section className="flex items-center justify-center px-4 py-12 sm:px-8">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-2 lg:hidden">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-900 text-white">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
@@ -123,6 +133,7 @@ export const Login = () => {
               required
             />
             <Button
+              ref={signInRef}
               type="submit"
               className="w-full"
               disabled={isLoading || isAuthLoading}
@@ -133,6 +144,8 @@ export const Login = () => {
               )}
             </Button>
           </form>
+
+          <DemoAccess onSelect={handleDemoSelect} />
 
           <p className="mt-6 text-sm text-slate-600">
             Parent or guardian?{" "}
