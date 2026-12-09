@@ -78,7 +78,7 @@ export const Placement = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Placement Management</h1>
+          <h1 className="page-title">Placement Management</h1>
           <p className="text-sm text-slate-500">Manage placement drives and applications</p>
         </div>
         {canManage && (

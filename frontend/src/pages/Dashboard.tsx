@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
   CreditCard,
@@ -31,24 +32,30 @@ type StatCard = {
 
 const StatCard = ({ title, value, delta, icon: Icon, color }: StatCard) => {
   const colorClasses = {
-    primary: "text-primary-600 border-primary-100 bg-primary-50",
-    accent: "text-accent-600 border-accent-100 bg-accent-50",
-    danger: "text-danger-600 border-danger-100 bg-danger-50",
-    success: "text-success-600 border-success-100 bg-success-50",
-    warning: "text-warning-700 border-warning-100 bg-warning-50",
+    primary: "text-primary-700 border-primary-200 bg-primary-50",
+    accent: "text-accent-700 border-accent-200 bg-accent-50",
+    danger: "text-danger-700 border-danger-200 bg-danger-50",
+    success: "text-success-700 border-success-200 bg-success-50",
+    warning: "text-warning-800 border-warning-200 bg-warning-50",
   };
   return (
-    <Card className="border-t-2 border-slate-100">
-      <div className="flex items-center justify-between p-6">
-        <div>
-          <p className="text-sm font-medium text-slate-600">{title}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{value}</p>
+    <Card padded={false} className="overflow-hidden">
+      <div className="flex items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <p className="text-2xs font-semibold uppercase tracking-widest text-slate-400">
+            {title}
+          </p>
+          <p className="mt-2 truncate font-display text-2xl font-semibold tracking-tight text-slate-900">
+            {value}
+          </p>
           {delta && (
-            <p className="text-xs font-medium text-slate-500">{delta}</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">{delta}</p>
           )}
         </div>
-        <div className={`p-3 rounded-lg ${colorClasses[color]}`}>
-          <Icon className="h-5 w-5" />
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${colorClasses[color]}`}
+        >
+          <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
       </div>
     </Card>
@@ -57,6 +64,7 @@ const StatCard = ({ title, value, delta, icon: Icon, color }: StatCard) => {
 
 export const Dashboard = () => {
   const { user, isLoading, authError } = useAuth();
+  const navigate = useNavigate();
   const [stats, setStats] = useState<StatCard[]>([]);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -188,13 +196,13 @@ export const Dashboard = () => {
       {dataError && (
         <Alert variant="danger" title="Data Load Error">{dataError}</Alert>
       )}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">
+          <h1 className="page-title">
             {welcomeMap[role || ""] || "Dashboard"}
           </h1>
-          <p className="text-sm text-slate-500">
-            {user?.email || "User"} •
+          <p className="page-subtitle">
+            {user?.email || "User"} ·{" "}
             {new Date().toLocaleDateString(undefined, {
               weekday: "long",
               year: "numeric",
@@ -203,42 +211,43 @@ export const Dashboard = () => {
             })}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Badge variant="info">
-            {role || "No role assigned"}
-          </Badge>
-        </div>
+        <Badge variant="info" className="w-fit capitalize">
+          {(role || "No role assigned").replace(/_/g, " ")}
+        </Badge>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, i) => (
           <StatCard key={i} {...stat} />
         ))}
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        <Card className="col-span-1 md:col-span-2">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
               Common tasks based on your role permissions.
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-0 pt-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4">
+          <CardContent>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {isAcademic && (
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="justify-start" onClick={() => navigate("/attendance")}>
+                  <Calendar className="h-4 w-4 text-slate-400" aria-hidden="true" />
                   Mark Attendance
                 </Button>
               )}
               {isFinance && (
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="justify-start" onClick={() => navigate("/accounts")}>
+                  <CreditCard className="h-4 w-4 text-slate-400" aria-hidden="true" />
                   Record Fee Payment
                 </Button>
               )}
               {!isAcademic && !isFinance && (
-                <Button variant="outline" className="w-full" disabled>
-                  Coming soon
+                <Button variant="outline" className="justify-start" onClick={() => navigate("/messages")}>
+                  <BookOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  Read Notices
                 </Button>
               )}
             </div>

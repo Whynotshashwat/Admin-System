@@ -1,18 +1,16 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { GraduationCap, ShieldCheck } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { GraduationCap, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/Card";
+
+const CAPABILITIES = [
+  "Role-aware access for every department",
+  "Attendance, exams, fees and library together",
+  "Built for principals, faculty, staff and parents",
+];
 
 export const Login = () => {
   const [error, setError] = useState<string | null>(null);
@@ -36,58 +34,122 @@ export const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <Card padded={false} className="w-full max-w-md shadow-lg">
-        <CardHeader className="pt-8">
-          <div className="flex items-center gap-2 mb-4">
-            <GraduationCap className="h-6 w-6 text-primary-900" />
-            <h2 className="text-xl font-semibold serif text-primary-900">
+    <div className="grid min-h-screen lg:grid-cols-2">
+      {/* Brand panel */}
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white lg:flex">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 ring-1 ring-inset ring-white/15">
+            <GraduationCap className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="font-display text-xl font-semibold tracking-tight">
+            CollegeSys
+          </span>
+        </div>
+
+        <div className="max-w-md">
+          <p className="mb-4 text-2xs font-semibold uppercase tracking-[0.22em] text-accent-300">
+            Institutional management
+          </p>
+          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white">
+            One system for the whole campus.
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-primary-100">
+            A single, role-aware workspace for academics, attendance,
+            examinations, finance, library and placement.
+          </p>
+
+          <ul className="mt-8 space-y-3">
+            {CAPABILITIES.map((capability) => (
+              <li key={capability} className="flex items-start gap-3 text-sm text-primary-100">
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent-400"
+                  aria-hidden="true"
+                />
+                <span>{capability}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="text-xs text-primary-200/80">
+          Authorised users only · Access is role-based
+        </p>
+      </section>
+
+      {/* Sign-in form */}
+      <section className="flex items-center justify-center px-4 py-12 sm:px-8">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-2 lg:hidden">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-900 text-white">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="font-display text-lg font-semibold tracking-tight text-primary-900">
               CollegeSys
-            </h2>
+            </span>
           </div>
-          <CardTitle className="mb-1">Sign in to your account</CardTitle>
-          <CardDescription>
-            Access the College Management System with your institutional credentials.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pb-6">
+
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
+            Sign in
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Use your institutional credentials to continue.
+          </p>
+
           {error && (
-            <Alert variant="danger" title="Login failed">
-              {error}
-            </Alert>
+            <div className="mt-6">
+              <Alert variant="danger" title="Sign-in failed">
+                {error}
+              </Alert>
+            </div>
           )}
-          <form onSubmit={onSubmit} className="space-y-4">
+
+          <form onSubmit={onSubmit} className="mt-8 space-y-4">
             <Input
               label="Email address"
               type="email"
+              autoComplete="email"
               placeholder="name@college.edu"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              helper="Use your college email address"
+              required
             />
             <Input
               label="Password"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
+              required
             />
             <Button
               type="submit"
-              disabled={isLoading || isAuthLoading}
               className="w-full"
+              disabled={isLoading || isAuthLoading}
             >
               {isLoading || isAuthLoading ? "Signing in…" : "Sign in"}
+              {!(isLoading || isAuthLoading) && (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              )}
             </Button>
           </form>
-        </CardContent>
-        <CardFooter className="pt-6 border-t border-slate-100 bg-slate-50/50">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <ShieldCheck className="h-4 w-4" />
-            <span>Secure login — RBAC enforced</span>
+
+          <p className="mt-6 text-sm text-slate-600">
+            Parent or guardian?{" "}
+            <Link
+              to="/register"
+              className="font-medium text-primary-700 underline-offset-4 hover:underline"
+            >
+              Create a parent account
+            </Link>
+          </p>
+
+          <div className="mt-8 flex items-center gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500">
+            <ShieldCheck className="h-4 w-4 text-success-600" aria-hidden="true" />
+            Secure, role-based access
           </div>
-        </CardFooter>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 };

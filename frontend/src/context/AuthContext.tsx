@@ -160,11 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       try {
         if (!supabase || !isSupabaseConfigured) {
-          setAuthError(
-            "Supabase not configured. Check environment variables."
-          );
-          setIsLoading(false);
-          return;
+          throw new Error("Supabase not configured. Check environment variables.");
         }
 
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
@@ -172,19 +168,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           password: credentials.password,
         });
 
-        if (signInError) {
-          setAuthError(signInError.message);
-          setIsLoading(false);
-          return;
-        }
+        if (signInError) throw signInError;
+        if (!data?.user) throw new Error("Login failed - no user returned");
 
-        if (!data?.user) {
-          setAuthError("Login failed - no user returned");
-          setIsLoading(false);
-          return;
-        }
-
-        // Try to fetch profile, but never block login
         let profile: User | null = null;
         try {
           profile = await fetchProfile(data.user.id);
@@ -192,40 +178,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.warn("Profile fetch failed:", profileErr);
         }
 
-        if (profile) {
-          // Check account status
-          if (!profile.is_active || profile.status === "suspended") {
-            setAuthError(
-              `Account ${profile.status}. Please contact administration.`
-            );
-            setIsLoading(false);
-            return;
-          }
-          if (profile.status === "terminated") {
-            setAuthError(
-              "Account terminated. Contact administration for more information."
-            );
-            setIsLoading(false);
-            return;
-          }
-          setUserState(profile);
-        } else {
-          // Create minimal user object from auth data
-          setUserState({
-            id: data.user.id,
-            email: data.user.email || credentials.email,
-            first_name:
-              data.user.user_metadata?.first_name || "User",
-            last_name: data.user.user_metadata?.last_name || "",
-            role: undefined,
-            is_active: true,
-            email_verified: !!data.user.email_confirmed_at,
-            created_at: data.user.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
+        if (!profile) {
+          await supabase.auth.signOut();
+          setUserState(null);
+          throw new Error(
+            "Your account has no profile yet. Please contact the administration."
+          );
         }
+
+        if (!profile.is_active || profile.status === "suspended") {
+          await supabase.auth.signOut();
+          setUserState(null);
+          throw new Error(
+            `Account ${profile.status}. Please contact administration.`
+          );
+        }
+
+        if (profile.status === "terminated") {
+          await supabase.auth.signOut();
+          setUserState(null);
+          throw new Error(
+            "Account terminated. Contact administration for more information."
+          );
+        }
+
+        setUserState(profile);
       } catch (err) {
-        setAuthError(err instanceof Error ? err.message : "Login failed");
+        const message =
+          err instanceof Error
+            ? err.message
+            : typeof err === "object" && err !== null && "message" in err
+              ? String((err as { message: unknown }).message)
+              : "Login failed";
+        setAuthError(message);
+        throw new Error(message);
       } finally {
         setIsLoading(false);
       }

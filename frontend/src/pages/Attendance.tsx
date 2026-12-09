@@ -79,7 +79,7 @@ export const Attendance = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Attendance Management</h1>
+          <h1 className="page-title">Attendance Management</h1>
           <p className="text-sm text-slate-500">Mark and track student attendance</p>
         </div>
         {canMark && (

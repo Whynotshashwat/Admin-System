@@ -72,7 +72,7 @@ export const Messages = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Messages & Notices</h1>
+          <h1 className="page-title">Messages &amp; Notices</h1>
           <p className="text-sm text-slate-500">College announcements and communications</p>
         </div>
         {canPublish && (

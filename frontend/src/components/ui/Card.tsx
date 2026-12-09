@@ -29,7 +29,7 @@ export const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
     return (
       <div
         ref={ref}
-        className={cn("flex flex-col space-y-1.5 p-6", className)}
+        className={cn("flex flex-col gap-1.5 p-6", className)}
         {...props}
       />
     );
@@ -44,7 +44,7 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
       <h3
         ref={ref}
         className={cn(
-          "text-2xl font-semibold serif text-slate-900 tracking-tight",
+          "font-display text-xl font-semibold tracking-tight text-slate-900",
           className
         )}
         {...props}
@@ -63,7 +63,7 @@ export const CardDescription = React.forwardRef<
   return (
     <p
       ref={ref}
-      className={cn("text-sm text-slate-500", className)}
+      className={cn("text-sm leading-relaxed text-slate-500", className)}
       {...props}
     />
   );
@@ -86,7 +86,7 @@ export const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(
     return (
       <div
         ref={ref}
-        className={cn("flex items-center space-x-2 p-6 pt-0", className)}
+        className={cn("flex items-center gap-2 p-6 pt-0", className)}
         {...props}
       />
     );

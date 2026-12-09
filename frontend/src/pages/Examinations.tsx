@@ -74,7 +74,7 @@ export const Examinations = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Examination Management</h1>
+          <h1 className="page-title">Examination Management</h1>
           <p className="text-sm text-slate-500">Manage exams, marks, and results</p>
         </div>
         {canManage && (

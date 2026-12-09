@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MessageCircle,
+  X,
 } from "lucide-react";
 import type { Role } from "@/types";
 import { hasAnyRole } from "@/lib/auth";
@@ -28,148 +29,251 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["board", "principal", "dean", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "registrar", "exam_controller", "vice_principal"] },
-  { label: "Students", href: "/students", icon: Users, roles: ["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "admin_staff", "librarian"] },
-  { label: "Academics", href: "/academics", icon: GraduationCap, roles: ["board", "principal", "dean", "hod", "teacher", "registrar"] },
-  { label: "Attendance", href: "/attendance", icon: Calendar, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "admin_staff"] },
-  { label: "Examinations", href: "/examinations", icon: FileText, roles: ["board", "principal", "dean", "exam_controller", "hod", "teacher", "registrar"] },
-  { label: "Library", href: "/library", icon: BookOpen, roles: ["board", "principal", "librarian", "dean", "registrar", "hod"] },
-  { label: "Accounts", href: "/accounts", icon: CreditCard, roles: ["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal"] },
-  { label: "Placement", href: "/placement", icon: Briefcase, roles: ["board", "principal", "dean", "hod", "teacher"] },
-  { label: "Messages", href: "/messages", icon: MessageCircle, roles: ["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff"] },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["board", "principal", "dean", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "registrar", "exam_controller", "vice_principal", "system_admin"] },
+  { label: "Students", href: "/students", icon: Users, roles: ["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "admin_staff", "librarian", "system_admin"] },
+  { label: "Academics", href: "/academics", icon: GraduationCap, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "system_admin"] },
+  { label: "Attendance", href: "/attendance", icon: Calendar, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "admin_staff", "system_admin"] },
+  { label: "Examinations", href: "/examinations", icon: FileText, roles: ["board", "principal", "dean", "exam_controller", "hod", "teacher", "registrar", "system_admin"] },
+  { label: "Library", href: "/library", icon: BookOpen, roles: ["board", "principal", "librarian", "dean", "registrar", "hod", "system_admin"] },
+  { label: "Accounts", href: "/accounts", icon: CreditCard, roles: ["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal", "system_admin"] },
+  { label: "Placement", href: "/placement", icon: Briefcase, roles: ["board", "principal", "dean", "hod", "teacher", "system_admin"] },
+  { label: "Messages", href: "/messages", icon: MessageCircle, roles: ["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff", "system_admin"] },
   { label: "Settings", href: "/settings", icon: Shield, roles: ["board", "principal", "system_admin", "registrar"] },
 ];
 
-export const Sidebar = ({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) => {
+const PAGE_TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/students": "Students",
+  "/academics": "Academics",
+  "/attendance": "Attendance",
+  "/examinations": "Examinations",
+  "/library": "Library",
+  "/accounts": "Accounts",
+  "/placement": "Placement",
+  "/messages": "Messages",
+  "/settings": "Settings",
+  "/admin/users": "User Management",
+};
+
+function roleLabel(role?: string | null) {
+  if (!role) return "Member";
+  return role.replace(/_/g, " ");
+}
+
+function initials(first?: string, last?: string) {
+  const a = first?.trim()?.[0] ?? "";
+  const b = last?.trim()?.[0] ?? "";
+  return (a + b || "U").toUpperCase();
+}
+
+export const Sidebar = ({
+  collapsed,
+  mobileOpen,
+  onToggle,
+  onClose,
+}: {
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}) => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const location = useLocation();
   const role = user?.role as Role | undefined;
 
-  // system_admin is an IT superuser: show every module, matching routes.tsx.
   const visibleItems = NAV_ITEMS.filter((item) =>
     role ? role === "system_admin" || hasAnyRole(role, item.roles) : false
   );
 
   return (
-    <aside
-      className={cn(
-        "fixed inset-y-0 left-0 z-40 border-r border-slate-200 bg-white shadow-sm transition-all duration-300",
-        collapsed
-          ? "w-16 -translate-y-4 top-4 rounded-lg shadow-lg md:top-auto md:w-16 md:-translate-y-0 md:rounded-none md:shadow-sm"
-          : "w-64"
-      )}
-      aria-label="Main navigation"
-    >
-      <div className="flex h-12 items-center justify-between px-4 border-b border-slate-100">
-        {!collapsed && (
-          <h1 className="text-xl font-semibold serif text-primary-900">
-            College<span className="text-accent-600">Sys</span>
-          </h1>
+    <>
+      {/* Mobile scrim */}
+      <div
+        className={cn(
+          "fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity md:hidden",
+          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
-        <button
-          onClick={onToggle}
-          className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          aria-label="Toggle navigation"
-        >
-          {collapsed ? (
-            <ChevronRight className="h-4 w-4" />
-          ) : (
-            <ChevronLeft className="h-4 w-4" />
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white",
+          "transition-[transform,width] duration-200 ease-out-soft",
+          "md:translate-x-0",
+          collapsed ? "md:w-[76px]" : "md:w-64",
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+        aria-label="Main navigation"
+      >
+        {/* Brand */}
+        <div
+          className={cn(
+            "flex h-14 shrink-0 items-center border-b border-slate-200",
+            collapsed ? "justify-center gap-2 px-2" : "gap-2.5 px-4"
           )}
-        </button>
-      </div>
+        >
+          {/* Brand mark — always visible on mobile */}
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white md:hidden">
+            <GraduationCap className="h-5 w-5" aria-hidden="true" />
+          </span>
+          {/* Desktop brand mark + wordmark (expanded only) */}
+          {!collapsed && (
+            <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white md:flex">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </span>
+          )}
+          {!collapsed && (
+            <span className="hidden font-display text-lg font-semibold tracking-tight text-primary-900 md:block">
+              College<span className="text-accent-600">Sys</span>
+            </span>
+          )}
+          <button
+            onClick={onToggle}
+            className={cn(
+              "hidden rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:inline-flex",
+              !collapsed && "ml-auto"
+            )}
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          >
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
+          <button
+            onClick={onClose}
+            className="ml-auto rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:hidden"
+            aria-label="Close navigation"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-      <nav className="flex h-full flex-col overflow-y-auto">
-        {collapsed ? (
-          <div className="flex flex-col gap-1 px-2 pt-4 pb-8">
-            {visibleItems.map((item) => (
-              <button
-                key={item.href}
-                onClick={() => navigate(item.href)}
-                className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-primary-700"
-                title={item.label}
-                aria-label={item.label}
-              >
-                <item.icon className="h-5 w-5" />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <>
-            <div className="px-4 pt-4 pb-8 space-y-2">
-              {visibleItems.map((item) => (
-                <button
-                  key={item.href}
-                  onClick={() => navigate(item.href)}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    "text-slate-600 hover:bg-slate-100 hover:text-primary-700"
-                  )}
-                >
-                  <item.icon className="h-4 w-4 shrink-0" />
-                  {item.label}
-                </button>
-              ))}
-            </div>
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          {!collapsed && <p className="section-label px-3 pb-2">Menu</p>}
+          <ul className="space-y-1">
+            {visibleItems.map((item) => {
+              const active =
+                location.pathname === item.href ||
+                location.pathname.startsWith(`${item.href}/`);
+              return (
+                <li key={item.href}>
+                  <NavLink
+                    to={item.href}
+                    onClick={onClose}
+                    title={collapsed ? item.label : undefined}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-primary-50 text-primary-800"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                      collapsed && "md:justify-center md:px-0"
+                    )}
+                  >
+                    <item.icon
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-colors",
+                        active
+                          ? "text-primary-700"
+                          : "text-slate-400 group-hover:text-slate-600"
+                      )}
+                      aria-hidden="true"
+                    />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && active && (
+                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent-500" aria-hidden="true" />
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-            <div className="mt-auto px-4 pt-4 pb-8">
-              <div className="px-2 pb-2">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
-                  Account
-                </p>
-                <button
-                  onClick={logout}
-                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-danger-600 hover:bg-danger-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Sign out
-                </button>
+        {/* Account */}
+        <div className="shrink-0 border-t border-slate-200 p-3">
+          {!collapsed ? (
+            <div className="space-y-1">
+              <div className="flex items-center gap-3 rounded-md px-2 py-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">
+                  {initials(user?.first_name, user?.last_name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-800">
+                    {[user?.first_name, user?.last_name].filter(Boolean).join(" ") || "User"}
+                  </p>
+                  <p className="truncate text-2xs uppercase tracking-widest text-slate-400">
+                    {roleLabel(role)}
+                  </p>
+                </div>
               </div>
+              <button
+                onClick={logout}
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-danger-600 transition-colors hover:bg-danger-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Sign out
+              </button>
             </div>
-          </>
-        )}
-      </nav>
-    </aside>
+          ) : (
+            <button
+              onClick={logout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex w-full items-center justify-center rounded-md p-2 text-danger-600 transition-colors hover:bg-danger-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </aside>
+    </>
   );
 };
 
-export const Topbar = ({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) => {
+export const Topbar = ({ onOpenMobile }: { onOpenMobile: () => void }) => {
   const { user } = useAuth();
+  const location = useLocation();
+
+  const title =
+    PAGE_TITLES[location.pathname] ||
+    (location.pathname.startsWith("/admin") ? "Administration" : "CollegeSys");
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-slate-100 bg-white/95 backdrop-blur px-4 shadow-sm">
-      <div className="flex items-center gap-3">
-        {collapsed && (
-          <button
-            onClick={onToggle}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Open navigation"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        )}
-        {!collapsed && (
-          <button
-            onClick={onToggle}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 hidden sm:block"
-            aria-label="Collapse navigation"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        )}
-        <h1 className="hidden sm:block text-sm font-semibold serif text-primary-900">
-          CollegeSys
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+      <button
+        onClick={onOpenMobile}
+        className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:hidden"
+        aria-label="Open navigation"
+      >
+        <ChevronRight className="h-5 w-5" />
+      </button>
+
+      <div className="min-w-0">
+        <p className="text-2xs uppercase tracking-widest text-slate-400">
+          College Management
+        </p>
+        <h1 className="truncate font-display text-base font-semibold tracking-tight text-slate-900">
+          {title}
         </h1>
       </div>
 
-      <div className="flex items-center gap-3">
-        <span className="hidden sm:block text-xs text-slate-400">
-          {new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+      <div className="ml-auto flex items-center gap-3">
+        <span className="hidden text-xs text-slate-400 sm:block">
+          {new Date().toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })}
         </span>
-        <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-success-500"></span>
-          <span className="text-xs font-medium text-slate-700">
+        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-2.5 pr-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-success-500" aria-hidden="true" />
+          <span className="max-w-[10rem] truncate text-xs font-medium text-slate-700">
             {user?.first_name || "User"}
+          </span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-100 text-2xs font-semibold text-primary-800">
+            {initials(user?.first_name, user?.last_name)}
           </span>
         </div>
       </div>
@@ -177,18 +281,26 @@ export const Topbar = ({ collapsed, onToggle }: { collapsed: boolean; onToggle: 
   );
 };
 
-export const Layout = ({
-  children,
-}: {
-  children?: ReactNode;
-}) => {
+export const Layout = ({ children }: { children?: ReactNode }) => {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
-    <div className="flex h-screen bg-slate-50">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
-      <div className={cn("flex-1 flex flex-col overflow-hidden", collapsed ? "ml-16" : "ml-64")}>
-        <Topbar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8">{children}</main>
+    <div className="min-h-screen bg-slate-50">
+      <Sidebar
+        collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        onToggle={() => setCollapsed((c) => !c)}
+        onClose={() => setMobileOpen(false)}
+      />
+      <div
+        className={cn(
+          "flex min-h-screen flex-col transition-[padding] duration-200 ease-out-soft",
+          collapsed ? "md:pl-[76px]" : "md:pl-64"
+        )}
+      >
+        <Topbar onOpenMobile={() => setMobileOpen(true)} />
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

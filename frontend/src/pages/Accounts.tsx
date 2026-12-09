@@ -77,7 +77,7 @@ export const Accounts = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Accounts Management</h1>
+          <h1 className="page-title">Accounts Management</h1>
           <p className="text-sm text-slate-500">Manage fees, payments, and financial records</p>
         </div>
         {canManage && (

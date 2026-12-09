@@ -8,12 +8,12 @@ export interface BadgeProps
 }
 
 const badgeVariants = {
-  default: "bg-slate-100 text-slate-700 border border-slate-200",
-  success: "bg-success-50 text-success-600 border border-success-100",
-  warning: "bg-warning-50 text-warning-700 border border-warning-100",
-  danger: "bg-danger-50 text-danger-600 border border-danger-100",
-  info: "bg-primary-50 text-primary-700 border border-primary-100",
-  outline: "border border-slate-200 text-slate-600 bg-transparent",
+  default: "bg-slate-100 text-slate-700 border-slate-200",
+  success: "bg-success-50 text-success-700 border-success-200",
+  warning: "bg-warning-50 text-warning-700 border-warning-200",
+  danger: "bg-danger-50 text-danger-700 border-danger-200",
+  info: "bg-primary-50 text-primary-700 border-primary-200",
+  outline: "bg-white text-slate-600 border-slate-300",
 };
 
 export const Badge = React.forwardRef<
@@ -24,7 +24,7 @@ export const Badge = React.forwardRef<
     <span
       ref={ref}
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-2xs font-semibold tracking-wide",
         badgeVariants[variant],
         className
       )}

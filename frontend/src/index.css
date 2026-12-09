@@ -4,46 +4,104 @@
 
 @layer base {
   :root {
-    --radius: 0.375rem;
+    --radius: 0.75rem;
+    --ring: 60 91 144; /* primary-600 as rgb */
   }
 
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 text-slate-800 antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
   }
 
-  /* Serif headings for academic authority */
-  h1, h2, h3, h4, .serif {
+  /* Serif display headings for academic authority */
+  h1,
+  h2,
+  h3,
+  h4,
+  .serif {
     font-family: Georgia, Cambria, "Times New Roman", serif;
+    letter-spacing: -0.01em;
   }
 
-  /* Focus visibility for keyboard navigation */
+  ::selection {
+    background-color: rgb(189 210 234 / 0.6); /* primary-200 */
+    color: #0c1c2c;
+  }
+
+  /* Visible, consistent keyboard focus */
   :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid rgb(var(--ring));
     outline-offset: 2px;
   }
 
-  /* Remove spinner default, use our token */
+  /* Quiet scrollbars that match the paper surface */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
+
   .animate-\[spin_1s_linear_infinite\] {
     animation: spin 1s linear infinite;
+  }
+
+  /* Respect reduced-motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
   }
 }
 
 @layer components {
   .page-title {
-    @apply text-2xl font-semibold serif text-slate-900;
+    @apply font-display text-2xl font-semibold tracking-tight text-slate-900;
   }
-  .section-subtitle {
-    @apply text-sm text-slate-500 mt-1;
+  .page-subtitle {
+    @apply mt-1 text-sm text-slate-500;
+  }
+  .section-label {
+    @apply text-2xs font-semibold uppercase tracking-widest text-slate-400;
+  }
+  .surface-card {
+    @apply rounded-lg border border-slate-200 bg-white shadow-sm;
   }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }

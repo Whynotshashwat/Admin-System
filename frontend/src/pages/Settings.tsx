@@ -57,7 +57,7 @@ export const Settings = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Settings</h1>
+          <h1 className="page-title">Settings</h1>
           <p className="text-sm text-slate-500">Manage system configuration and user accounts</p>
         </div>
       </div>

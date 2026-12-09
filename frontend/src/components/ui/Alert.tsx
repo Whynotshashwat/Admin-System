@@ -8,10 +8,10 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const alertVariants = {
-  info: "bg-primary-50 border-primary-100 text-primary-800",
-  success: "bg-success-50 border-success-100 text-success-800",
-  warning: "bg-warning-50 border-warning-100 text-warning-800",
-  danger: "bg-danger-50 border-danger-100 text-danger-800",
+  info: "bg-primary-50 border-primary-200 text-primary-800",
+  success: "bg-success-50 border-success-200 text-success-800",
+  warning: "bg-warning-50 border-warning-200 text-warning-800",
+  danger: "bg-danger-50 border-danger-200 text-danger-700",
 };
 
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
@@ -21,16 +21,14 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         ref={ref}
         role="alert"
         className={cn(
-          "rounded-md border p-4 text-sm flex items-start gap-3",
+          "rounded-lg border p-3.5 text-sm",
           alertVariants[variant],
           className
         )}
         {...props}
       >
-        {title && (
-          <h4 className="font-semibold text-sm">{title}</h4>
-        )}
-        {children}
+        {title && <p className="mb-0.5 font-semibold">{title}</p>}
+        <div className="leading-relaxed">{children}</div>
       </div>
     );
   }

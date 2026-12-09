@@ -1,18 +1,19 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
-      // --- Design tokens: College Management System ---
-      // Visual identity: institutional, trustworthy, academic
+      // ------------------------------------------------------------------
+      // Design tokens — College Management System
+      // Identity: institutional, archival, trustworthy.
+      // Navy = authority · Amber = achievement · Paper = calm surfaces.
+      // ------------------------------------------------------------------
       colors: {
+        // Neutral "paper" surface ramp
         slate: {
           50: "#f8fafc",
           100: "#f1f5f9",
-          200: "#e2e8f0",
+          200: "#e5eaf0",
           300: "#cbd5e1",
           400: "#94a3b8",
           500: "#64748b",
@@ -22,54 +23,88 @@ export default {
           900: "#0f172a",
           950: "#020617",
         },
-        // Primary brand: deep navy (authority, trust)
+        // Primary brand: deep institutional navy
         primary: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e3a8a",
-          900: "#1e293b",
-          950: "#0f172a",
+          50: "#f0f5fb",
+          100: "#dbe7f4",
+          200: "#bdd2ea",
+          300: "#93b4da",
+          400: "#5b8fc4",
+          500: "#3c72ad",
+          600: "#2c5b90",
+          700: "#244a75",
+          800: "#1f3b5c",
+          900: "#132a41",
+          950: "#0c1c2c",
         },
-        // Accent: academic amber (excellence, achievement)
+        // Accent: academic amber (achievement, distinction)
         accent: {
-          50: "#fffbeb",
-          100: "#fef3c7",
-          200: "#fde68a",
-          300: "#fcd34d",
-          400: "#fbbf24",
-          500: "#d97706",
-          600: "#b45309",
-          700: "#92400e",
-          800: "#78350f",
-          900: "#451a03",
-        },
-        danger: {
-          50: "#fef2f2",
-          500: "#ef4444",
-          600: "#dc2626",
+          50: "#fdf8ec",
+          100: "#f9edc9",
+          200: "#f3d98f",
+          300: "#ebc155",
+          400: "#e0a92b",
+          500: "#c98a12",
+          600: "#a96c0c",
+          700: "#85520f",
+          800: "#6b4213",
+          900: "#593714",
         },
         success: {
-          50: "#f0fdf4",
-          500: "#22c55e",
-          600: "#16a34a",
+          50: "#ecfdf3",
+          100: "#d1fadf",
+          200: "#a6f4c5",
+          300: "#6ce9a6",
+          400: "#32d583",
+          500: "#12b76a",
+          600: "#039855",
+          700: "#027a48",
+          800: "#05603a",
+          900: "#054f31",
+        },
+        danger: {
+          50: "#fef3f2",
+          100: "#fee4e2",
+          200: "#fecdca",
+          300: "#fda29b",
+          400: "#f97066",
+          500: "#f04438",
+          600: "#d92d20",
+          700: "#b42318",
+          800: "#912018",
+          900: "#7a271a",
         },
         warning: {
-          50: "#fffbeb",
-          500: "#f59e0b",
+          50: "#fffaeb",
+          100: "#fef0c7",
+          200: "#fedf89",
+          300: "#fec84b",
+          400: "#fdb022",
+          500: "#f79009",
+          600: "#dc6803",
+          700: "#b54708",
+          800: "#93370d",
+          900: "#7a2e0e",
+        },
+        info: {
+          50: "#eff8ff",
+          100: "#d1e9ff",
+          200: "#b2ddff",
+          300: "#84caff",
+          400: "#53b1fd",
+          500: "#2e90fa",
+          600: "#1570ef",
+          700: "#175cd3",
+          800: "#1849a9",
+          900: "#194185",
         },
       },
       fontFamily: {
-        // Headings: serif for academic authority
         sans: ["Inter", "system-ui", "sans-serif"],
-        serif: ["Georgia", "Cambria", "serif"],
+        display: ["Georgia", "Cambria", "Times New Roman", "serif"],
       },
       fontSize: {
+        "2xs": ["0.6875rem", { lineHeight: "1rem" }],
         xs: ["0.75rem", { lineHeight: "1rem" }],
         sm: ["0.875rem", { lineHeight: "1.25rem" }],
         base: ["1rem", { lineHeight: "1.5rem" }],
@@ -79,37 +114,38 @@ export default {
         "3xl": ["1.875rem", { lineHeight: "2.25rem" }],
         "4xl": ["2.25rem", { lineHeight: "2.5rem" }],
       },
-      spacing: {
-        0: "0",
-        1: "0.25rem",
-        2: "0.5rem",
-        3: "0.75rem",
-        4: "1rem",
-        5: "1.25rem",
-        6: "1.5rem",
-        8: "2rem",
-        10: "2.5rem",
-        12: "3rem",
-        16: "4rem",
-        20: "5rem",
+      letterSpacing: {
+        tighter: "-0.02em",
+        tight: "-0.01em",
+        normal: "0em",
+        wide: "0.02em",
+        wider: "0.06em",
+        widest: "0.12em",
       },
       borderRadius: {
         none: "0",
-        sm: "0.25rem",
-        DEFAULT: "0.375rem",
+        sm: "0.375rem",
+        DEFAULT: "0.5rem",
         md: "0.5rem",
         lg: "0.75rem",
+        xl: "1rem",
+        "2xl": "1.25rem",
         full: "9999px",
       },
       boxShadow: {
-        sm: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
-        DEFAULT: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
-        md: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-        lg: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        xs: "0 1px 2px 0 rgba(16, 24, 40, 0.05)",
+        sm: "0 1px 3px 0 rgba(16, 24, 40, 0.08), 0 1px 2px -1px rgba(16, 24, 40, 0.06)",
+        DEFAULT: "0 2px 4px -2px rgba(16, 24, 40, 0.08), 0 4px 8px -2px rgba(16, 24, 40, 0.06)",
+        md: "0 4px 8px -2px rgba(16, 24, 40, 0.10), 0 2px 4px -2px rgba(16, 24, 40, 0.06)",
+        lg: "0 12px 16px -4px rgba(16, 24, 40, 0.10), 0 4px 6px -2px rgba(16, 24, 40, 0.05)",
+        xl: "0 20px 24px -4px rgba(16, 24, 40, 0.12), 0 8px 8px -4px rgba(16, 24, 40, 0.04)",
+      },
+      transitionTimingFunction: {
+        "out-soft": "cubic-bezier(0.22, 1, 0.36, 1)",
       },
       animation: {
         "fade-in": "fadeIn 0.2s ease-out",
-        "slide-up": "slideUp 0.3s ease-out",
+        "slide-up": "slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
       },
       keyframes: {
         fadeIn: {
@@ -124,4 +160,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

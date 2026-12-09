@@ -12,8 +12,14 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, helper, leftIcon, id, ...props }, ref) => {
     const inputId = id || React.useId();
+    const describedBy = error
+      ? `${inputId}-error`
+      : helper
+        ? `${inputId}-helper`
+        : undefined;
+
     return (
-      <div className="space-y-1" style={{ display: "contents" }}>
+      <div className="w-full space-y-1.5">
         {label && (
           <label
             htmlFor={inputId}
@@ -22,24 +28,29 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {label}
           </label>
         )}
-        <div className="flex items-center">
+        <div className="relative">
           {leftIcon && (
-            <div className="flex items-center text-slate-400 mr-2">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
               {leftIcon}
-            </div>
+            </span>
           )}
           <input
             id={inputId}
+            ref={ref}
             className={cn(
-              "block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-900 shadow-sm placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-primary-500 sm:text-sm disabled:bg-slate-100 disabled:cursor-not-allowed pl-8",
+              "h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-xs",
+              "placeholder:text-slate-400 transition-colors duration-150",
+              "hover:border-slate-400",
+              "focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+              "disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500",
               leftIcon && "pl-10",
-              error && "border-danger-500 focus-visible:ring-danger-500 focus-visible:border-danger-500",
+              error &&
+                "border-danger-500 focus:border-danger-500 focus-visible:ring-danger-500/30",
               className
             )}
-            ref={ref}
             {...props}
             aria-invalid={error ? "true" : "false"}
-            aria-describedby={error ? `${inputId}-error` : helper ? `${inputId}-helper` : undefined}
+            aria-describedby={describedBy}
           />
         </div>
         {error && (

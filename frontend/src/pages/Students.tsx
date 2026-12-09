@@ -91,7 +91,7 @@ export const Students = () => {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold serif text-slate-900">Student Management</h1>
+          <h1 className="page-title">Student Management</h1>
           <p className="text-sm text-slate-500">Manage student records and enrollment</p>
         </div>
         {canManage && (
