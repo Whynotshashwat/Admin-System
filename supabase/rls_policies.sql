@@ -19,7 +19,7 @@ $$;
 
 create or replace function public.is_academic_lead()
 returns boolean language sql stable security definer as $$
-  select role in ('board','principal','vice_principal','dean','hod','registrar')
+  select role in ('board','principal','vice_principal','dean','hod','registrar','system_admin')
   from public.users where id = auth.uid();
 $$;
 
@@ -192,15 +192,19 @@ create policy "departments_update_admin" on public.departments
   for update using (public.is_admin_role());
 
 create policy "courses_select_all" on public.courses for select using (true);
-create policy "courses_insert_admin" on public.courses for insert with check (public.is_admin_role());
-create policy "courses_update_admin" on public.courses
-  for update using (public.is_admin_role());
+create policy "courses_insert_academic" on public.courses for insert with check (public.is_academic_lead());
+create policy "courses_update_academic" on public.courses
+  for update using (public.is_academic_lead());
+create policy "courses_delete_academic" on public.courses
+  for delete using (public.is_academic_lead());
 
 create policy "branches_select_all" on public.branches for select using (true);
-create policy "branches_insert_admin" on public.branches
-  for insert with check (public.is_admin_role());
-create policy "branches_update_admin" on public.branches
-  for update using (public.is_admin_role());
+create policy "branches_insert_academic" on public.branches
+  for insert with check (public.is_academic_lead());
+create policy "branches_update_academic" on public.branches
+  for update using (public.is_academic_lead());
+create policy "branches_delete_academic" on public.branches
+  for delete using (public.is_academic_lead());
 
 -- ------------------------------------------------------------------
 -- ACADEMICS
@@ -210,12 +214,16 @@ create policy "semesters_insert_academic" on public.semesters
   for insert with check (public.is_academic_lead());
 create policy "semesters_update_academic" on public.semesters
   for update using (public.is_academic_lead());
+create policy "semesters_delete_academic" on public.semesters
+  for delete using (public.is_academic_lead());
 
 create policy "subjects_select_all" on public.subjects for select using (true);
 create policy "subjects_insert_academic" on public.subjects
   for insert with check (public.is_academic_lead());
 create policy "subjects_update_academic" on public.subjects
   for update using (public.is_academic_lead());
+create policy "subjects_delete_academic" on public.subjects
+  for delete using (public.is_academic_lead());
 
 create policy "classes_select_all" on public.classes for select using (true);
 create policy "classes_insert_academic" on public.classes

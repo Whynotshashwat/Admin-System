@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-  size?: "default" | "sm" | "lg" | "icon";
+  size?: "default" | "sm" | "lg" | "icon" | "icon-sm";
   asChild?: boolean;
 }
 
@@ -44,6 +44,8 @@ function sizeStyles(size: ButtonProps["size"]) {
       return "h-11 px-6 text-base";
     case "icon":
       return "h-10 w-10";
+    case "icon-sm":
+      return "h-8 w-8";
     case "default":
     default:
       return "h-10 px-4";
