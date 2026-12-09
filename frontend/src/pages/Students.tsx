@@ -37,8 +37,8 @@ export const Students = () => {
   });
 
   const role = user?.role as string | undefined;
-  const canManage = hasAnyRole(role, ["board", "principal", "registrar", "admin_staff"]);
-  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, ...FINANCE_ROLES, "librarian"]);
+  const canManage = hasAnyRole(role, ["board", "principal", "registrar", "admin_staff", "system_admin"]);
+  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, ...FINANCE_ROLES, "librarian", "system_admin"]);
 
   useEffect(() => {
     const loadStudents = async () => {

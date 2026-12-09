@@ -25,8 +25,8 @@ export const Placement = () => {
   const [activeTab, setActiveTab] = useState("companies");
 
   const role = user?.role as string | undefined;
-  const canManage = hasAnyRole(role, ["board", "principal", "dean", "hod"]);
-  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "student"]);
+  const canManage = hasAnyRole(role, ["board", "principal", "dean", "hod", "system_admin"]);
+  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "student", "system_admin"]);
 
   useEffect(() => {
     const loadData = async () => {

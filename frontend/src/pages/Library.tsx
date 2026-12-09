@@ -24,8 +24,8 @@ export const Library = () => {
   const [activeTab, setActiveTab] = useState("books");
 
   const role = user?.role as string | undefined;
-  const canManage = hasAnyRole(role, ["board", "principal", "librarian", "registrar"]);
-  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "librarian"]);
+  const canManage = hasAnyRole(role, ["board", "principal", "librarian", "registrar", "system_admin"]);
+  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "librarian", "system_admin"]);
 
   useEffect(() => {
     const loadData = async () => {

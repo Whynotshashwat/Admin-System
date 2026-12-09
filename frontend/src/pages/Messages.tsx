@@ -23,8 +23,8 @@ export const Messages = () => {
   const [error, setError] = useState<string | null>(null);
 
   const role = user?.role as string | undefined;
-  const canPublish = hasAnyRole(role, ["board", "principal", "dean", "registrar", "hod"]);
-  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "student", "parent"]);
+  const canPublish = hasAnyRole(role, ["board", "principal", "dean", "registrar", "hod", "system_admin"]);
+  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "student", "parent", "system_admin"]);
 
   useEffect(() => {
     const loadNotices = async () => {

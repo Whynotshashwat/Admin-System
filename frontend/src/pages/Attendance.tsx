@@ -24,8 +24,8 @@ export const Attendance = () => {
   const [dateFilter, setDateFilter] = useState("");
 
   const role = user?.role as string | undefined;
-  const canMark = hasAnyRole(role, ["teacher", "hod", "dean", "registrar"]);
-  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher"]);
+  const canMark = hasAnyRole(role, ["teacher", "hod", "dean", "registrar", "system_admin"]);
+  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "system_admin"]);
 
   useEffect(() => {
     const loadAttendance = async () => {

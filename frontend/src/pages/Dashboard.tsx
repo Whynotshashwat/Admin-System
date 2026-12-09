@@ -61,8 +61,8 @@ export const Dashboard = () => {
   const [dataError, setDataError] = useState<string | null>(null);
 
   const role = user?.role as string | undefined;
-  const isFinance = hasAnyRole(role, FINANCE_ROLES);
-  const isAcademic = hasAnyRole(role, ACADEMIC_ROLES);
+  const isFinance = hasAnyRole(role, FINANCE_ROLES) || role === "system_admin";
+  const isAcademic = hasAnyRole(role, ACADEMIC_ROLES) || role === "system_admin";
   const isStudent = hasAnyRole(role, STUDENT_ROLES);
 
   useEffect(() => {

@@ -24,8 +24,8 @@ export const Accounts = () => {
   const [activeTab, setActiveTab] = useState("fees");
 
   const role = user?.role as string | undefined;
-  const canManage = hasAnyRole(role, ["board", "principal", "accounts_officer", "cashier", "registrar"]);
-  const canView = hasAnyRole(role, [...FINANCE_ROLES, "registrar", "vice_principal"]);
+  const canManage = hasAnyRole(role, ["board", "principal", "accounts_officer", "cashier", "registrar", "system_admin"]);
+  const canView = hasAnyRole(role, [...FINANCE_ROLES, "registrar", "vice_principal", "system_admin"]);
 
   useEffect(() => {
     const loadData = async () => {

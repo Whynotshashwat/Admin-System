@@ -26,8 +26,8 @@ export const Academics = () => {
   const [activeTab, setActiveTab] = useState("courses");
 
   const role = user?.role as string | undefined;
-  const canManage = hasAnyRole(role, ["board", "principal", "dean", "registrar", "hod"]);
-  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher"]);
+  const canManage = hasAnyRole(role, ["board", "principal", "dean", "registrar", "hod", "system_admin"]);
+  const canView = hasAnyRole(role, [...ACADEMIC_ROLES, "teacher", "system_admin"]);
 
   useEffect(() => {
     const loadData = async () => {
