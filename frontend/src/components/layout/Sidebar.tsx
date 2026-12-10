@@ -16,6 +16,7 @@ import {
   ChevronRight,
   MessageCircle,
   UserCog,
+  Wallet,
   X,
 } from "lucide-react";
 import type { Role } from "@/types";
@@ -34,6 +35,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["board", "principal", "dean", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "registrar", "exam_controller", "vice_principal", "system_admin", "cashier", "student", "parent", "alumni"] },
+  { label: "My Fees", href: "/my-fees", icon: Wallet, roles: ["student", "parent"] },
   { label: "Students", href: "/students", icon: Users, roles: ["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "admin_staff", "librarian", "system_admin"] },
   { label: "Staff", href: "/staff", icon: IdCard, roles: ["board", "principal", "vice_principal", "dean", "registrar", "hod", "teacher", "exam_controller", "accounts_officer", "cashier", "librarian", "admin_staff", "system_admin"] },
   { label: "Academics", href: "/academics", icon: GraduationCap, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "system_admin"] },
@@ -58,6 +60,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/accounts": "Accounts",
   "/placement": "Placement",
   "/messages": "Messages",
+  "/my-fees": "My Fees & Receipts",
   "/settings": "Settings",
   "/admin/users": "User Management",
 };
@@ -89,9 +92,12 @@ export const Sidebar = ({
   const location = useLocation();
   const role = user?.role as Role | undefined;
 
-  const visibleItems = NAV_ITEMS.filter((item) =>
-    role ? role === "system_admin" || hasAnyRole(role, item.roles) : false
-  );
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (!role) return false;
+    // "My Fees" is a personal view; a system admin has no student record.
+    if (item.href === "/my-fees") return hasAnyRole(role, item.roles);
+    return role === "system_admin" || hasAnyRole(role, item.roles);
+  });
 
   return (
     <>

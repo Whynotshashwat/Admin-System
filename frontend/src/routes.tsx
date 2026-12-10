@@ -17,6 +17,9 @@ import { Placement } from "@/pages/Placement";
 import { Messages } from "@/pages/Messages";
 import { Settings } from "@/pages/Settings";
 import { AdminUsers } from "@/pages/AdminUsers";
+import { MyFees } from "@/pages/MyFees";
+import { FeeReceipt } from "@/pages/FeeReceipt";
+import { Payslip } from "@/pages/Payslip";
 import type { Role } from "@/types";
 import { hasAnyRole } from "@/lib/auth";
 
@@ -199,6 +202,32 @@ export function AppRoutes() {
             <Layout>
               <Messages />
             </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/my-fees"
+        element={
+          <ProtectedRoute roles={["student", "parent"]}>
+            <Layout>
+              <MyFees />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/receipts/fee/:id"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <FeeReceipt />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/receipts/payslip/:id"
+        element={
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
+            <Payslip />
           </ProtectedRoute>
         }
       />

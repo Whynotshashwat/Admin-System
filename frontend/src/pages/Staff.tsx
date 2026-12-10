@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   Check,
   Edit,
+  FileText,
   IdCard,
   Plus,
   Search,
@@ -32,6 +34,8 @@ import {
 } from "@/components/ui";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { hasAnyRole } from "@/lib/auth";
+import { uploadProof } from "@/lib/proofs";
+import { friendlyRpcError } from "@/lib/rpc";
 import type { Role } from "@/types";
 
 type Tab = "directory" | "payroll" | "leave";
@@ -153,6 +157,7 @@ const calcNet = (form: typeof emptyPayrollForm) =>
 
 export const Staff = () => {
   const { user, isLoading } = useAuth();
+  const navigate = useNavigate();
 
   const [tab, setTab] = useState<Tab>("directory");
   const [staff, setStaff] = useState<any[]>([]);
@@ -184,6 +189,15 @@ export const Staff = () => {
   const [leaveForm, setLeaveForm] = useState({ ...emptyLeaveForm });
   const [rejecting, setRejecting] = useState<any | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+
+  const [payTarget, setPayTarget] = useState<any | null>(null);
+  const [payForm, setPayForm] = useState({
+    mode: "bank_transfer",
+    reference: "",
+    notes: "",
+  });
+  const [payProof, setPayProof] = useState<File | null>(null);
+  const [paySaving, setPaySaving] = useState(false);
 
   const role = user?.role as string | undefined;
   const canView = hasAnyRole(role, STAFF_VIEW_ROLES);
@@ -540,6 +554,47 @@ export const Staff = () => {
       setError(err?.message || "Could not update payroll status.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const openMarkPaid = (row: any) => {
+    setPayTarget(row);
+    setPayForm({ mode: "bank_transfer", reference: "", notes: "" });
+    setPayProof(null);
+    setError(null);
+    setNotice(null);
+  };
+
+  const handleMarkPaid = async () => {
+    if (!supabase || !user || !payTarget) return;
+    setPaySaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (!payForm.mode) throw new Error("Select how the salary was paid.");
+      if (payForm.mode !== "cash" && !payForm.reference.trim()) {
+        throw new Error("Enter the bank/UPI/cheque reference for this payment.");
+      }
+      let proofPath: string | null = null;
+      if (payProof) proofPath = await uploadProof(payProof, user.id);
+
+      const { error: rpcError } = await supabase.rpc("pay_payroll", {
+        p_payroll_id: payTarget.id,
+        p_mode: payForm.mode,
+        p_reference: payForm.reference.trim() || null,
+        p_proof_path: proofPath,
+        p_notes: payForm.notes.trim() || null,
+      });
+      if (rpcError) throw rpcError;
+
+      setPayTarget(null);
+      setPayProof(null);
+      setNotice("Payroll marked paid and the payslip is ready to print.");
+      await loadAll();
+    } catch (err: any) {
+      setError(friendlyRpcError(err, "Could not mark the payroll paid."));
+    } finally {
+      setPaySaving(false);
     }
   };
 
@@ -1048,14 +1103,23 @@ export const Staff = () => {
                                   row.status === "approved" && (
                                     <Button
                                       size="sm"
-                                      onClick={() =>
-                                        setPayrollStatus(row, "paid")
-                                      }
+                                      onClick={() => openMarkPaid(row)}
                                       disabled={busy}
                                     >
                                       Mark paid
                                     </Button>
                                   )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label="View payslip"
+                                  title="View payslip"
+                                  onClick={() =>
+                                    navigate(`/receipts/payslip/${row.id}`)
+                                  }
+                                >
+                                  <FileText className="h-4 w-4" />
+                                </Button>
                                 {canManagePayroll &&
                                   row.status === "draft" && (
                                     <Button
@@ -1556,6 +1620,121 @@ export const Staff = () => {
             </div>
           </div>
         </div>
+      </Modal>
+
+      {/* Mark payroll paid */}
+      <Modal
+        isOpen={!!payTarget}
+        onClose={() => {
+          setPayTarget(null);
+          setPayProof(null);
+        }}
+        title="Mark Payroll Paid"
+        description={
+          payTarget
+            ? `${periodLabel(payTarget.month, payTarget.year)} · ${fullName(
+                staff.find((s) => s.id === payTarget.staff_id) || {}
+              )}`
+            : undefined
+        }
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPayTarget(null);
+                setPayProof(null);
+              }}
+              disabled={paySaving}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleMarkPaid} disabled={paySaving}>
+              {paySaving ? "Saving…" : "Mark paid"}
+            </Button>
+          </>
+        }
+      >
+        {payTarget && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-line bg-surface-sunken px-4 py-3">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm text-fg-muted">Net pay</span>
+                <span className="font-display text-lg font-semibold text-fg">
+                  {money(payTarget.net_pay)}
+                </span>
+              </div>
+            </div>
+
+            <Select
+              label="Payment mode"
+              value={payForm.mode}
+              onChange={(e) => setPayForm({ ...payForm, mode: e.target.value })}
+              required
+            >
+              <option value="bank_transfer">Bank transfer</option>
+              <option value="upi">UPI</option>
+              <option value="cheque">Cheque</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+            </Select>
+
+            <Input
+              label="Payment reference"
+              value={payForm.reference}
+              onChange={(e) =>
+                setPayForm({ ...payForm, reference: e.target.value })
+              }
+              placeholder={
+                payForm.mode === "cash"
+                  ? "Optional for cash"
+                  : "UTR, cheque number or transfer reference"
+              }
+              helper={
+                payForm.mode === "cash"
+                  ? undefined
+                  : "Required so the payment can be traced later."
+              }
+            />
+
+            <div>
+              <label
+                htmlFor="payroll-proof"
+                className="mb-1.5 block text-sm font-medium text-fg"
+              >
+                Payment proof
+              </label>
+              <input
+                id="payroll-proof"
+                type="file"
+                accept="image/jpeg,image/png,application/pdf"
+                onChange={(e) => setPayProof(e.target.files?.[0] || null)}
+                className="block w-full cursor-pointer rounded-md border border-line bg-surface-raised text-sm text-fg-subtle file:mr-3 file:cursor-pointer file:border-0 file:bg-state-primary-soft file:px-3 file:py-2 file:text-sm file:font-medium file:text-state-primary hover:file:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary"
+              />
+              <p className="mt-1 text-xs text-fg-faint">
+                JPG, PNG or PDF · up to 5 MB.{" "}
+                {payProof
+                  ? `Selected: ${payProof.name}`
+                  : "Attach the bank advice or UPI confirmation."}
+              </p>
+            </div>
+
+            <Textarea
+              label="Internal note"
+              value={payForm.notes}
+              onChange={(e) =>
+                setPayForm({ ...payForm, notes: e.target.value })
+              }
+              rows={2}
+              placeholder="Optional"
+            />
+
+            <Alert variant="info">
+              Marking paid is final for this payslip. The staff member can print
+              it immediately.
+            </Alert>
+          </div>
+        )}
       </Modal>
 
       {/* Apply for leave */}

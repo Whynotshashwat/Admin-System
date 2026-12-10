@@ -13,12 +13,23 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 1. `supabase/phase2_settings_users_notices.sql` (if you have not applied it yet)
 2. `supabase/phase3_demo_accounts.sql`
 3. `supabase/phase4_notices_alumni_realtime.sql`
+4. `supabase/phase5_receipts_proofs.sql`
 
 The second file creates `public.demo_accounts`, which stores the demo email and
 password used to autofill the form. It is readable by the login page and
 writable only by the service role. The third file adds an **alumni** audience to
 notices and puts `public.notices` on the Supabase Realtime publication so new
-announcements appear without a refresh.
+announcements appear without a refresh. The fourth file adds receipt snapshots,
+UPI proof columns, the `payment_submissions` verification queue, the private
+`payment-proofs` Storage bucket and the payroll payment function.
+
+After running `phase5_receipts_proofs.sql`, the verification query should return
+`fee_payment_columns = 4`, `payroll_columns = 5` and `proof_bucket = 1`.
+
+The patch creates a private `payment-proofs` Storage bucket (5 MB limit; JPG,
+PNG and PDF only). If your project blocks bucket creation from SQL, create the
+bucket manually in **Storage > New bucket** with those settings; the access
+policies are still installed by the script.
 
 ## 2. Deploy the Edge Functions
 
@@ -108,12 +119,57 @@ Messages page:
 Read state is stored in the browser (`localStorage`, keyed per user), not in the
 database. It is demo-friendly and resets if browser storage is cleared.
 
+## Fee receipts, UPI proofs and payslips
+
+Students and parents have **My Fees** in the sidebar. It shows fee balances, a
+printable receipt for every recorded payment, and a **Pay via UPI** form. The
+form uploads a JPG, PNG or PDF screenshot (maximum 5 MB) to the private
+`payment-proofs` bucket and creates a claim in `payment_submissions`.
+
+Accounts flow:
+
+- A cashier or accounts officer records a payment from **Accounts > Record
+  Payment**, optionally attaching a UPI screenshot, payer UPI ID and note.
+- `record_fee_payment_v2` atomically checks the outstanding balance, rejects a
+  duplicate UTR, stores the receiver and writes an immutable
+  `receipt_snapshot` so later edits cannot change a printed receipt.
+- The **Payment Proofs** tab lists student claims. **Verify** records the
+  payment and generates the receipt; **Reject** requires a reason that the
+  student can see under **My Fees**.
+- Every row in **Payment History** has a receipt icon. **Print / Save PDF**
+  produces an A4 document with the college letterhead.
+
+Payslips:
+
+- Every payroll row has a payslip icon. Staff can open their own; administrators
+  and payroll managers can open any.
+- **Mark paid** asks for the payment mode, reference and an optional proof, then
+  calls the admin-only `pay_payroll` function. Only approved payslips can be
+  paid.
+- Receipts and payslips stay paper-white in both themes and print without the
+  sidebar, top bar or buttons.
+
+Without `phase5_receipts_proofs.sql`, existing fee records and receipts still
+render, but the UPI claim queue and the payroll payment modal show a clear
+warning.
+
+To change the printed letterhead, edit these rows in **Settings** or
+`system_settings`: `college_name`, `college_address`, `college_phone`,
+`college_email`, `college_website`, `college_upi_id`, `receipt_footer`.
+
 ## Production cleanup
 
 Before using this outside a demo:
 
 ```sql
 drop table if exists public.demo_accounts;
+```
+
+If you enabled fee proofs, also remove the private files and bucket:
+
+```sql
+delete from storage.objects where bucket_id = 'payment-proofs';
+delete from storage.buckets where id = 'payment-proofs';
 ```
 
 Then:

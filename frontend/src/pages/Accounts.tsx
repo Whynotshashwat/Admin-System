@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle,
   CreditCard,
   Edit,
+  Eye,
   FileText,
+  Paperclip,
   Plus,
+  ShieldCheck,
+  XCircle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -21,12 +26,16 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { hasAnyRole, FINANCE_ROLES } from "@/lib/auth";
+import { formatDocDate, paymentModeLabel } from "@/lib/documents";
+import { openProof, uploadProof } from "@/lib/proofs";
+import { friendlyRpcError } from "@/lib/rpc";
 
-type Tab = "fees" | "payments";
+type Tab = "fees" | "payments" | "proofs";
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -62,13 +71,18 @@ const emptyPayForm = {
   transaction_id: "",
   receipt_no: "",
   payment_date: TODAY,
+  payer_upi_id: "",
+  notes: "",
 };
 
 export const Accounts = () => {
   const { user, isLoading } = useAuth();
+  const navigate = useNavigate();
   const [fees, setFees] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [students, setStudents] = useState<any[]>([]);
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [proofsReady, setProofsReady] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("fees");
@@ -80,6 +94,18 @@ export const Accounts = () => {
 
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [payForm, setPayForm] = useState({ ...emptyPayForm });
+  const [payProofFile, setPayProofFile] = useState<File | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<{
+    no: string;
+    id?: string;
+  } | null>(null);
+
+  const [reviewTarget, setReviewTarget] = useState<any | null>(null);
+  const [reviewMode, setReviewMode] = useState<"approve" | "reject" | null>(
+    null
+  );
+  const [reviewReason, setReviewReason] = useState("");
+  const [reviewing, setReviewing] = useState(false);
 
   const role = user?.role as string | undefined;
   const canManageFees = hasAnyRole(role, [
@@ -146,11 +172,40 @@ export const Accounts = () => {
     loadData();
   }, [loadData]);
 
+  const loadProofs = useCallback(async () => {
+    if (!supabase) return;
+    try {
+      const { data, error: queryError } = await supabase
+        .from("payment_submissions")
+        .select(
+          "*, fees(fee_type, amount, paid_amount, academic_year, students(first_name, last_name, enrollment_no))"
+        )
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (queryError) {
+        setSubmissions([]);
+        setProofsReady(false);
+        return;
+      }
+      setSubmissions(data || []);
+      setProofsReady(true);
+    } catch {
+      setSubmissions([]);
+      setProofsReady(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "proofs") loadProofs();
+  }, [activeTab, loadProofs]);
+
   const openAddFee = () => {
     setEditingFee(null);
     setFeeForm({ ...emptyFeeForm });
     setError(null);
     setNotice(null);
+    setLastReceipt(null);
     setFeeModalOpen(true);
   };
 
@@ -244,17 +299,28 @@ export const Accounts = () => {
     });
     setError(null);
     setNotice(null);
+    setLastReceipt(null);
+    setPayProofFile(null);
     setPayModalOpen(true);
   };
 
   const handleRecordPayment = async () => {
-    if (!supabase) return;
+    if (!supabase || !user) return;
     setSaving(true);
     setError(null);
     setNotice(null);
+    setLastReceipt(null);
     try {
       const fee = fees.find((item) => item.id === payForm.fee_id);
       if (!fee) throw new Error("Select a fee record to pay.");
+      if (
+        payForm.payment_mode !== "cash" &&
+        !payForm.transaction_id.trim()
+      ) {
+        throw new Error(
+          "Enter the transaction reference (UTR, cheque number or transfer reference)."
+        );
+      }
       const amount = Number(payForm.amount);
       if (!(amount > 0)) throw new Error("Amount must be greater than zero.");
       const outstanding = outstandingOf(fee);
@@ -264,8 +330,13 @@ export const Accounts = () => {
         );
       }
 
+      let proofPath: string | null = null;
+      if (payProofFile) {
+        proofPath = await uploadProof(payProofFile, user.id);
+      }
+
       const { data: receipt, error: rpcError } = await supabase.rpc(
-        "record_fee_payment",
+        "record_fee_payment_v2",
         {
           p_fee_id: payForm.fee_id,
           p_amount: amount,
@@ -275,18 +346,84 @@ export const Accounts = () => {
           p_payment_date: payForm.payment_date
             ? new Date(`${payForm.payment_date}T00:00:00`).toISOString()
             : null,
+          p_payer_upi_id: payForm.payer_upi_id || null,
+          p_proof_path: proofPath,
+          p_notes: payForm.notes || null,
         }
       );
       if (rpcError) throw rpcError;
 
-      setNotice(`Payment recorded. Receipt ${receipt}.`);
+      const { data: saved } = await supabase
+        .from("fee_payments")
+        .select("id")
+        .eq("receipt_no", receipt)
+        .maybeSingle();
+      setLastReceipt({ no: String(receipt), id: saved?.id });
       setPayModalOpen(false);
+      setPayProofFile(null);
+      setPayForm({ ...emptyPayForm });
       setActiveTab("payments");
       await loadData();
     } catch (err: any) {
-      setError(err.message || "Failed to record payment.");
+      setError(friendlyRpcError(err, "Failed to record payment."));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const openReview = (submission: any, mode: "approve" | "reject") => {
+    setReviewTarget(submission);
+    setReviewMode(mode);
+    setReviewReason("");
+    setError(null);
+    setNotice(null);
+  };
+
+  const submitReview = async () => {
+    if (!supabase || !reviewTarget || !reviewMode) return;
+    if (reviewMode === "reject" && !reviewReason.trim()) {
+      setError("Enter a reason so the student knows why the claim was rejected.");
+      return;
+    }
+
+    const mode = reviewMode;
+    setReviewing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { data: receipt, error: rpcError } = await supabase.rpc(
+        "verify_payment_submission",
+        {
+          p_submission_id: reviewTarget.id,
+          p_approve: mode === "approve",
+          p_reason: mode === "reject" ? reviewReason.trim() : null,
+        }
+      );
+      if (rpcError) throw rpcError;
+
+      setReviewTarget(null);
+      setReviewMode(null);
+      setReviewReason("");
+      if (mode === "approve") {
+        setNotice(`Payment verified and recorded. Receipt ${receipt}.`);
+        setActiveTab("payments");
+      } else {
+        setNotice("Submission rejected. The student can see the reason.");
+      }
+      await Promise.all([loadData(), loadProofs()]);
+    } catch (err: any) {
+      setError(friendlyRpcError(err, "Could not verify the submission."));
+    } finally {
+      setReviewing(false);
+    }
+  };
+
+  const viewProof = async (path?: string | null) => {
+    setError(null);
+    try {
+      await openProof(path);
+    } catch (err: any) {
+      setError(err?.message || "Could not open the proof.");
     }
   };
 
@@ -377,6 +514,23 @@ export const Accounts = () => {
         </Alert>
       )}
       {notice && <Alert variant="success">{notice}</Alert>}
+      {lastReceipt && (
+        <Alert variant="success" title="Payment recorded">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Receipt {lastReceipt.no} is ready.</span>
+            {lastReceipt.id && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate(`/receipts/fee/${lastReceipt.id}`)}
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                Open receipt
+              </Button>
+            )}
+          </div>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {statCards.map((stat) => (
@@ -415,14 +569,29 @@ export const Accounts = () => {
           <CreditCard className="h-4 w-4" aria-hidden="true" />
           Payments
         </Button>
+        {canRecordPayment && (
+          <Button
+            variant={activeTab === "proofs" ? "default" : "outline"}
+            onClick={() => setActiveTab("proofs")}
+          >
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Payment Proofs
+            {submissions.filter((s) => s.status === "pending").length > 0 && (
+              <Badge variant="warning" className="ml-1">
+                {submissions.filter((s) => s.status === "pending").length}
+              </Badge>
+            )}
+          </Button>
+        )}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {activeTab === "fees" ? "Fee Records" : "Payment History"}
-          </CardTitle>
-        </CardHeader>
+      {activeTab !== "proofs" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {activeTab === "fees" ? "Fee Records" : "Payment History"}
+            </CardTitle>
+          </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
@@ -550,11 +719,38 @@ export const Accounts = () => {
                             ? new Date(item.payment_date).toLocaleDateString()
                             : "—"}
                         </TableCell>
-                        <TableCell className="capitalize">
-                          {String(item.payment_mode).replace(/_/g, " ")}
+                        <TableCell>
+                          {paymentModeLabel(item.payment_mode)}
                         </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {item.receipt_no}
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <span className="font-mono text-xs">
+                              {item.receipt_no || "—"}
+                            </span>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              aria-label="Open receipt"
+                              title="Open receipt"
+                              onClick={() => navigate(`/receipts/fee/${item.id}`)}
+                            >
+                              <FileText className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                            {item.proof_path && (
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label="View payment proof"
+                                title="View payment proof"
+                                onClick={() => viewProof(item.proof_path)}
+                              >
+                                <Paperclip
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                       </>
                     )}
@@ -565,6 +761,159 @@ export const Accounts = () => {
           </Table>
         </CardContent>
       </Card>
+      )}
+
+      {activeTab === "proofs" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>UPI Payment Proofs</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!proofsReady ? (
+              <Alert variant="warning" title="Proof queue not enabled">
+                Run the Phase 5 SQL patch to create the payment-submission
+                queue and private proof storage.
+              </Alert>
+            ) : submissions.length === 0 ? (
+              <p className="py-8 text-center text-sm text-fg-subtle">
+                No payment proofs have been submitted yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table className="min-w-[980px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Submitted</TableHead>
+                      <TableHead>Student</TableHead>
+                      <TableHead>Fee</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>UTR / UPI ID</TableHead>
+                      <TableHead>Proof</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {submissions.map((sub) => {
+                      const fee = Array.isArray(sub.fees)
+                        ? sub.fees[0]
+                        : sub.fees;
+                      const student = Array.isArray(fee?.students)
+                        ? fee.students[0]
+                        : fee?.students;
+                      return (
+                        <TableRow key={sub.id}>
+                          <TableCell>{formatDocDate(sub.created_at)}</TableCell>
+                          <TableCell>
+                            <div className="font-medium text-fg">
+                              {studentName(student)}
+                            </div>
+                            <div className="text-xs text-fg-subtle">
+                              {student?.enrollment_no}
+                            </div>
+                          </TableCell>
+                          <TableCell>{fee?.fee_type || "—"}</TableCell>
+                          <TableCell className="font-medium">
+                            {inr(Number(sub.amount))}
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-mono text-xs">
+                              {sub.transaction_id}
+                            </div>
+                            <div className="text-xs text-fg-subtle">
+                              {sub.payer_upi_id || "—"}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {sub.proof_path ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => viewProof(sub.proof_path)}
+                              >
+                                <Eye className="h-4 w-4" aria-hidden="true" />
+                                View
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-fg-faint">None</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <Badge
+                                variant={
+                                  sub.status === "verified"
+                                    ? "success"
+                                    : sub.status === "rejected"
+                                      ? "danger"
+                                      : "warning"
+                                }
+                              >
+                                {sub.status}
+                              </Badge>
+                              {sub.status === "rejected" &&
+                                sub.rejection_reason && (
+                                  <p className="max-w-[14rem] text-xs text-state-danger">
+                                    {sub.rejection_reason}
+                                  </p>
+                                )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {sub.status === "pending" ? (
+                              <div className="flex flex-wrap gap-1">
+                                <Button
+                                  size="sm"
+                                  onClick={() => openReview(sub, "approve")}
+                                  disabled={reviewing}
+                                >
+                                  <ShieldCheck
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                  Verify
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => openReview(sub, "reject")}
+                                  disabled={reviewing}
+                                >
+                                  <XCircle
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                  Reject
+                                </Button>
+                              </div>
+                            ) : sub.payment_id ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  navigate(`/receipts/fee/${sub.payment_id}`)
+                                }
+                              >
+                                <FileText
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                                Receipt
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-fg-faint">—</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Add / edit fee */}
       <Modal
@@ -662,7 +1011,10 @@ export const Accounts = () => {
       {/* Record payment */}
       <Modal
         isOpen={payModalOpen}
-        onClose={() => setPayModalOpen(false)}
+        onClose={() => {
+          setPayModalOpen(false);
+          setPayProofFile(null);
+        }}
         title="Record Payment"
         description="Payments are applied atomically to the fee balance."
         size="lg"
@@ -670,7 +1022,10 @@ export const Accounts = () => {
           <>
             <Button
               variant="outline"
-              onClick={() => setPayModalOpen(false)}
+              onClick={() => {
+                setPayModalOpen(false);
+                setPayProofFile(null);
+              }}
               disabled={saving}
             >
               Cancel
@@ -742,23 +1097,194 @@ export const Accounts = () => {
             }
           />
           <Input
-            label="Transaction ID"
+            label="Transaction ID / UTR"
             value={payForm.transaction_id}
             onChange={(e) =>
               setPayForm({ ...payForm, transaction_id: e.target.value })
             }
-            placeholder="Optional"
+            placeholder="Required for UPI"
           />
           <Input
-            label="Receipt number"
-            value={payForm.receipt_no}
+            label="Payer UPI ID"
+            value={payForm.payer_upi_id}
             onChange={(e) =>
-              setPayForm({ ...payForm, receipt_no: e.target.value })
+              setPayForm({ ...payForm, payer_upi_id: e.target.value })
             }
-            placeholder="Auto-generated if left blank"
-            className="sm:col-span-2"
+            placeholder="name@bank (optional)"
           />
+          <div className="sm:col-span-2">
+            <Input
+              label="Receipt number"
+              value={payForm.receipt_no}
+              onChange={(e) =>
+                setPayForm({ ...payForm, receipt_no: e.target.value })
+              }
+              placeholder="Auto-generated if left blank"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="cashier-proof"
+              className="mb-1.5 block text-sm font-medium text-fg"
+            >
+              Payment proof (optional)
+            </label>
+            <input
+              id="cashier-proof"
+              type="file"
+              accept="image/jpeg,image/png,application/pdf"
+              onChange={(e) => setPayProofFile(e.target.files?.[0] || null)}
+              className="block w-full cursor-pointer rounded-md border border-line bg-surface-raised text-sm text-fg-subtle file:mr-3 file:cursor-pointer file:border-0 file:bg-state-primary-soft file:px-3 file:py-2 file:text-sm file:font-medium file:text-state-primary hover:file:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary"
+            />
+            <p className="mt-1 text-xs text-fg-faint">
+              JPG, PNG or PDF · up to 5 MB.{" "}
+              {payProofFile
+                ? `Selected: ${payProofFile.name}`
+                : "Attach the UPI confirmation for the audit trail."}
+            </p>
+          </div>
+          <div className="sm:col-span-2">
+            <Textarea
+              label="Internal note"
+              value={payForm.notes}
+              onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
+              rows={2}
+              placeholder="Optional"
+            />
+          </div>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={!!reviewTarget}
+        onClose={() => {
+          setReviewTarget(null);
+          setReviewMode(null);
+          setReviewReason("");
+        }}
+        title={
+          reviewMode === "reject"
+            ? "Reject payment claim"
+            : "Verify payment claim"
+        }
+        description={
+          reviewMode === "reject"
+            ? "The claim stays unrecorded and the student sees your reason."
+            : "Verifying records the payment, generates a receipt and marks the fee paid."
+        }
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setReviewTarget(null);
+                setReviewMode(null);
+                setReviewReason("");
+              }}
+              disabled={reviewing}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={submitReview}
+              disabled={reviewing}
+              variant={reviewMode === "reject" ? "destructive" : "default"}
+            >
+              {reviewing
+                ? "Saving…"
+                : reviewMode === "reject"
+                  ? "Reject claim"
+                  : "Verify and record"}
+            </Button>
+          </>
+        }
+      >
+        {reviewTarget && (
+          <div className="space-y-4">
+            <dl className="grid gap-3 rounded-lg border border-line bg-surface-sunken p-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
+                  Student
+                </dt>
+                <dd className="mt-0.5 text-sm font-medium text-fg">
+                  {studentName(
+                    Array.isArray(reviewTarget.fees?.students)
+                      ? reviewTarget.fees.students[0]
+                      : reviewTarget.fees?.students
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
+                  Fee
+                </dt>
+                <dd className="mt-0.5 text-sm font-medium text-fg">
+                  {reviewTarget.fees?.fee_type || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
+                  Amount claimed
+                </dt>
+                <dd className="mt-0.5 text-sm font-medium text-fg">
+                  {inr(Number(reviewTarget.amount))}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
+                  Submitted
+                </dt>
+                <dd className="mt-0.5 text-sm font-medium text-fg">
+                  {formatDocDate(reviewTarget.created_at)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
+                  UTR / reference
+                </dt>
+                <dd className="mt-0.5 break-all font-mono text-xs text-fg">
+                  {reviewTarget.transaction_id}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">
+                  Payer UPI ID
+                </dt>
+                <dd className="mt-0.5 break-all font-mono text-xs text-fg">
+                  {reviewTarget.payer_upi_id || "—"}
+                </dd>
+              </div>
+            </dl>
+
+            {reviewTarget.proof_path && (
+              <Button
+                variant="outline"
+                onClick={() => viewProof(reviewTarget.proof_path)}
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                Open payment proof
+              </Button>
+            )}
+
+            {reviewMode === "reject" && (
+              <Textarea
+                label="Reason for rejection"
+                value={reviewReason}
+                onChange={(e) => setReviewReason(e.target.value)}
+                rows={3}
+                placeholder="For example: the UTR does not match any received payment."
+                required
+              />
+            )}
+
+            {reviewMode === "approve" && (
+              <Alert variant="info">
+                Confirm that the reference and proof match a payment received by
+                the college before verifying.
+              </Alert>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

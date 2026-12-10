@@ -233,3 +233,47 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
+
+/* --------------------------------------------------------------------
+ * A4 documents (fee receipts, payslips).
+ * The preview is paper-white in both themes; printing strips the app
+ * chrome and the page margins so the sheet fills A4.
+ * -------------------------------------------------------------------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .doc-page {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .doc-sheet {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+
+  .doc-sheet a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .doc-break-avoid {
+    break-inside: avoid;
+  }
+}
