@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
+import { NoticesProvider } from "@/context/NoticesContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AppRoutes } from "@/routes";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
@@ -21,9 +22,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
       <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
+          <NoticesProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </NoticesProvider>
         </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>

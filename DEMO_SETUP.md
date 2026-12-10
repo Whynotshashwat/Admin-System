@@ -12,10 +12,13 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 
 1. `supabase/phase2_settings_users_notices.sql` (if you have not applied it yet)
 2. `supabase/phase3_demo_accounts.sql`
+3. `supabase/phase4_notices_alumni_realtime.sql`
 
 The second file creates `public.demo_accounts`, which stores the demo email and
 password used to autofill the form. It is readable by the login page and
-writable only by the service role.
+writable only by the service role. The third file adds an **alumni** audience to
+notices and puts `public.notices` on the Supabase Realtime publication so new
+announcements appear without a refresh.
 
 ## 2. Deploy the Edge Functions
 
@@ -81,6 +84,29 @@ seeded yet. The full 28-role carousel and drawer appear after step 3.
   trapped in the drawer, and focus returns to the opener.
 - Reduced-motion preferences disable the auto-advance and shorten transitions.
 - Mobile uses a bottom-sheet drawer.
+
+## Dashboard notices
+
+Every role now sees announcements on `/dashboard` instead of only on the
+Messages page:
+
+- **Campus Notices card** — the three most relevant live notices, each with an
+  urgency badge, relative timestamp and a **New** marker until read.
+- **Emergency banner** — a full-width red alert for the newest live
+  `emergency` notice. The **×** dismissal is remembered per user.
+- **Sidebar badge** — a count on **Messages** for notices published since that
+  user last opened the page. Opening Messages marks everything read.
+- **Realtime** — after running `phase4_notices_alumni_realtime.sql`, publishing
+  in one tab updates every other open tab. Without that patch the dashboard
+  still works, it just refreshes on navigation.
+- **Urgency** is derived from the notice type: `emergency` → Critical,
+  `fee`/`exam` → High, `academic` → Normal, `general`/`holiday` → Info.
+- **Audiences** are enforced by the database (`notice_visible`): `all`,
+  `students`, `staff`, `parents`, `alumni`. Alumni can now open Messages and be
+  targeted directly instead of only through `all`.
+
+Read state is stored in the browser (`localStorage`, keyed per user), not in the
+database. It is demo-friendly and resets if browser storage is cleared.
 
 ## Production cleanup
 

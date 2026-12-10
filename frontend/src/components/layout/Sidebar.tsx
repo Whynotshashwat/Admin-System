@@ -21,6 +21,7 @@ import {
 import type { Role } from "@/types";
 import { hasAnyRole } from "@/lib/auth";
 import { useAuth } from "@/context/AuthContext";
+import { useNotices } from "@/context/NoticesContext";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["board", "principal", "dean", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "registrar", "exam_controller", "vice_principal", "system_admin"] },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["board", "principal", "dean", "hod", "teacher", "accounts_officer", "librarian", "admin_staff", "registrar", "exam_controller", "vice_principal", "system_admin", "cashier", "student", "parent", "alumni"] },
   { label: "Students", href: "/students", icon: Users, roles: ["board", "principal", "dean", "registrar", "hod", "teacher", "accounts_officer", "admin_staff", "librarian", "system_admin"] },
   { label: "Staff", href: "/staff", icon: IdCard, roles: ["board", "principal", "vice_principal", "dean", "registrar", "hod", "teacher", "exam_controller", "accounts_officer", "cashier", "librarian", "admin_staff", "system_admin"] },
   { label: "Academics", href: "/academics", icon: GraduationCap, roles: ["board", "principal", "dean", "hod", "teacher", "registrar", "system_admin"] },
@@ -41,7 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Library", href: "/library", icon: BookOpen, roles: ["board", "principal", "librarian", "dean", "registrar", "hod", "system_admin"] },
   { label: "Accounts", href: "/accounts", icon: CreditCard, roles: ["board", "principal", "accounts_officer", "cashier", "registrar", "vice_principal", "system_admin"] },
   { label: "Placement", href: "/placement", icon: Briefcase, roles: ["board", "principal", "dean", "hod", "teacher", "system_admin"] },
-  { label: "Messages", href: "/messages", icon: MessageCircle, roles: ["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff", "system_admin"] },
+  { label: "Messages", href: "/messages", icon: MessageCircle, roles: ["board", "principal", "vice_principal", "dean", "registrar", "hod", "teacher", "exam_controller", "accounts_officer", "cashier", "librarian", "admin_staff", "system_admin", "student", "parent", "alumni"] },
   { label: "User Management", href: "/admin/users", icon: UserCog, roles: ["board", "principal", "system_admin", "registrar"] },
   { label: "Settings", href: "/settings", icon: Shield, roles: ["board", "principal", "system_admin", "registrar"] },
 ];
@@ -84,6 +85,7 @@ export const Sidebar = ({
   onClose: () => void;
 }) => {
   const { user, logout } = useAuth();
+  const { unreadCount } = useNotices();
   const location = useLocation();
   const role = user?.role as Role | undefined;
 
@@ -162,6 +164,7 @@ export const Sidebar = ({
               const active =
                 location.pathname === item.href ||
                 location.pathname.startsWith(`${item.href}/`);
+              const showUnread = item.href === "/messages" && unreadCount > 0;
               return (
                 <li key={item.href}>
                   <NavLink
@@ -177,18 +180,38 @@ export const Sidebar = ({
                       collapsed && "md:justify-center md:px-0"
                     )}
                   >
-                    <item.icon
-                      className={cn(
-                        "h-4 w-4 shrink-0 transition-colors",
-                        active
-                          ? "text-state-primary"
-                          : "text-fg-faint group-hover:text-fg-muted"
+                    <span className="relative flex shrink-0 items-center">
+                      <item.icon
+                        className={cn(
+                          "h-4 w-4 shrink-0 transition-colors",
+                          active
+                            ? "text-state-primary"
+                            : "text-fg-faint group-hover:text-fg-muted"
+                        )}
+                        aria-hidden="true"
+                      />
+                      {collapsed && showUnread && (
+                        <span
+                          className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-state-danger ring-2 ring-surface-raised"
+                          aria-hidden="true"
+                        />
                       )}
-                      aria-hidden="true"
-                    />
+                    </span>
                     {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && showUnread && (
+                      <span className="ml-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full border border-state-danger-border bg-state-danger-soft px-1.5 text-2xs font-semibold tabular-nums text-state-danger">
+                        {unreadCount > 9 ? "9+" : unreadCount}
+                        <span className="sr-only"> unread notices</span>
+                      </span>
+                    )}
                     {!collapsed && active && (
-                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent-500" aria-hidden="true" />
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full bg-accent-500",
+                          showUnread ? "ml-1" : "ml-auto"
+                        )}
+                        aria-hidden="true"
+                      />
                     )}
                   </NavLink>
                 </li>

@@ -17,8 +17,11 @@ import {
   Textarea,
 } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { UrgencyBadge } from "@/components/notices/DashboardNotices";
+import { useNotices } from "@/context/NoticesContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { hasAnyRole, ACADEMIC_ROLES } from "@/lib/auth";
+import { hasAnyRole } from "@/lib/auth";
+import { NOTICE_AUDIENCES } from "@/lib/notices";
 
 const NOTICE_TYPES = [
   "general",
@@ -29,7 +32,7 @@ const NOTICE_TYPES = [
   "emergency",
 ] as const;
 
-const AUDIENCES = ["all", "students", "staff", "parents"] as const;
+const AUDIENCES = NOTICE_AUDIENCES;
 
 type NoticeDefaults = {
   audience: (typeof AUDIENCES)[number];
@@ -81,6 +84,11 @@ const emptyForm = {
 
 export const Messages = () => {
   const { user, isLoading } = useAuth();
+  const {
+    markAllRead,
+    refresh: refreshLiveNotices,
+    notices: liveNotices,
+  } = useNotices();
   const [notices, setNotices] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -104,14 +112,9 @@ export const Messages = () => {
     "hod",
     "system_admin",
   ]);
-  const canView = hasAnyRole(role, [
-    ...ACADEMIC_ROLES,
-    "teacher",
-    "student",
-    "parent",
-    "admin_staff",
-    "system_admin",
-  ]);
+  // Every authenticated role may read notices; RLS decides which notices they
+  // actually receive (audience + expiry), so there is nothing to gate here.
+  const canView = Boolean(role);
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -142,6 +145,12 @@ export const Messages = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Opening Messages marks every live notice as read, and anything that
+  // arrives while the page is open is marked read too.
+  useEffect(() => {
+    markAllRead();
+  }, [markAllRead, liveNotices.length]);
 
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured || !canPublish) return;
@@ -259,6 +268,7 @@ export const Messages = () => {
       setModalOpen(false);
       setEditing(null);
       await loadData();
+      void refreshLiveNotices();
     } catch (err: any) {
       setError(err.message || "Failed to save notice.");
     } finally {
@@ -283,6 +293,7 @@ export const Messages = () => {
       if (deleteError) throw deleteError;
       setNotice("Notice deleted.");
       await loadData();
+      void refreshLiveNotices();
     } catch (err: any) {
       setError(err.message || "Failed to delete notice.");
     }
@@ -372,7 +383,7 @@ export const Messages = () => {
               className="w-full md:max-w-md"
             />
 
-            <Table>
+            <Table className="min-w-[880px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Title</TableHead>
@@ -419,9 +430,12 @@ export const Messages = () => {
                         </p>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {item.notice_type}
-                        </Badge>
+                        <div className="flex flex-col items-start gap-1">
+                          <UrgencyBadge notice={item} />
+                          <span className="text-2xs capitalize text-fg-subtle">
+                            {item.notice_type}
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell className="capitalize">
                         {item.audience}
@@ -575,10 +589,10 @@ export const Messages = () => {
             <option value="true">Yes — keep at the top</option>
           </Select>
           <Alert variant="info" className="sm:col-span-2">
-            Audience limits who can see the notice: students, staff, parents or
-            everyone. Expired notices are hidden from that audience, while
-            managers can still see them here. The default audience and expiry
-            come from Settings → System Config.
+            Audience limits who can see the notice: students, staff, parents,
+            alumni or everyone. Expired notices are hidden from that audience,
+            while managers can still see them here. The default audience and
+            expiry come from Settings → System Config.
           </Alert>
           <Textarea
             label="Content"

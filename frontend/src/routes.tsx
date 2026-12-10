@@ -195,7 +195,7 @@ export function AppRoutes() {
       <Route
         path="/messages"
         element={
-          <ProtectedRoute roles={["board", "principal", "dean", "hod", "teacher", "student", "parent", "registrar", "admin_staff", "system_admin"]}>
+          <ProtectedRoute roles={ALL_AUTH_ROLES}>
             <Layout>
               <Messages />
             </Layout>

@@ -20,6 +20,10 @@ import {
 } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
+import {
+  EmergencyNoticeBanner,
+  NoticePanel,
+} from "@/components/notices/DashboardNotices";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 type StatCard = {
@@ -229,6 +233,8 @@ export const Dashboard = () => {
         </Badge>
       </div>
 
+      <EmergencyNoticeBanner />
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, i) => (
           <StatCard key={i} {...stat} />
@@ -266,6 +272,7 @@ export const Dashboard = () => {
             </div>
           </CardContent>
         </Card>
+        <NoticePanel />
       </div>
     </div>
   );
