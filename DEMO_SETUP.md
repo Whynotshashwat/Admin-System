@@ -6,6 +6,11 @@ each department.
 
 The directory is intentionally demo-only. Drop it before production.
 
+> **Public demo warning:** `public.demo_accounts` is readable by anonymous
+> visitors and includes a working `system_admin` password. Anyone with the site
+> URL can sign in as that demo admin. Use synthetic data only. See
+> [`SECURITY.md`](SECURITY.md) for the production lock-down checklist.
+
 ## 1. Run the SQL patches
 
 In the Supabase dashboard, open **SQL Editor** and run these files in order:
