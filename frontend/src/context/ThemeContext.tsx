@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -32,13 +33,48 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
     resolveTheme(readStoredTheme())
   );
+  // The bootstrap script has already painted the correct theme, so the
+  // first effect run must not fade anything.
+  const hasPainted = useRef(false);
+  const fadeTimer = useRef<number | null>(null);
+
+  /**
+   * Swaps the theme and, for pointing devices / users who have not asked
+   * for reduced motion, dissolves the whole interface into the new
+   * palette for a third of a second.
+   */
+  const swapTheme = useCallback((resolved: ResolvedTheme, animate: boolean) => {
+    const root = document.documentElement;
+    const reducedMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    if (animate && !reducedMotion) {
+      root.classList.add("theme-fade");
+      if (fadeTimer.current !== null) window.clearTimeout(fadeTimer.current);
+      fadeTimer.current = window.setTimeout(() => {
+        root.classList.remove("theme-fade");
+        fadeTimer.current = null;
+      }, 340);
+    }
+
+    applyTheme(resolved);
+  }, []);
 
   // Keep <html> in sync with the resolved theme.
   useEffect(() => {
     const resolved = resolveTheme(theme);
     setResolvedTheme(resolved);
-    applyTheme(resolved);
-  }, [theme]);
+    swapTheme(resolved, hasPainted.current);
+    hasPainted.current = true;
+  }, [theme, swapTheme]);
+
+  // Clear a pending fade timer if the provider unmounts mid-transition.
+  useEffect(() => {
+    return () => {
+      if (fadeTimer.current !== null) window.clearTimeout(fadeTimer.current);
+      document.documentElement.classList.remove("theme-fade");
+    };
+  }, []);
 
   // Follow the operating system while the preference is "system".
   useEffect(() => {
@@ -47,11 +83,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const handleChange = (event: MediaQueryListEvent) => {
       const resolved: ResolvedTheme = event.matches ? "dark" : "light";
       setResolvedTheme(resolved);
-      applyTheme(resolved);
+      swapTheme(resolved, true);
     };
     query.addEventListener("change", handleChange);
     return () => query.removeEventListener("change", handleChange);
-  }, [theme]);
+  }, [theme, swapTheme]);
 
   const setTheme = useCallback((preference: ThemePreference) => {
     setThemeState(preference);

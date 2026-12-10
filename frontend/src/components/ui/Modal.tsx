@@ -97,7 +97,7 @@ export const Modal = ({
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="-mr-1 rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="-mr-1 rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

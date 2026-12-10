@@ -37,7 +37,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               "h-10 w-full appearance-none rounded-md border border-line-strong bg-field px-3 pr-9 text-sm text-fg shadow-xs",
               "transition-colors duration-150",
               "hover:border-line-strong",
-              "focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+              "focus:border-state-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-state-primary/40",
               "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle",
               error &&
                 "border-danger-500 focus:border-danger-500 focus-visible:ring-danger-500/30",

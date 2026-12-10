@@ -41,37 +41,41 @@
   }
 
   /* ------------------------------------------------------------------
-   * "Archival night" theme (dark) — deep institutional navy graphite.
-   * Amber stays the single warm accent so the identity survives.
+   * "Archival night" theme (dark) — warm graphite, not navy.
+   *
+   * The light theme is ink-on-paper; the dark theme is a reading room
+   * after hours: carbon-black desks, warm parchment type and a single
+   * brass lamp. Surfaces stay neutral-warm so nothing reads as "blue
+   * mode"; brass carries every interactive signal.
    * ------------------------------------------------------------------ */
   .dark {
-    --ring: 147 180 218;
+    --ring: 233 180 101; /* brass focus ring */
 
-    --surface: 11 20 32;
-    --surface-raised: 22 36 58;
-    --surface-sunken: 16 28 43;
-    --surface-muted: 29 47 72;
-    --field: 16 28 43;
-    --line: 36 55 79;
-    --line-strong: 51 80 111;
-    --fg: 238 244 251;
-    --fg-muted: 182 198 216;
-    --fg-subtle: 144 164 187;
-    --fg-faint: 125 147 173;
-    --overlay: 2 6 23;
+    --surface: 20 19 18; /* warm carbon page */
+    --surface-raised: 28 26 24; /* cards, panels, sidebar */
+    --surface-sunken: 14 13 12; /* wells, table heads, insets */
+    --surface-muted: 38 35 32; /* hover + active fills */
+    --field: 18 17 16; /* inputs sit a shade below their card */
+    --line: 45 41 36;
+    --line-strong: 86 78 70;
+    --fg: 245 242 236; /* parchment */
+    --fg-muted: 203 195 184;
+    --fg-subtle: 164 155 143;
+    --fg-faint: 146 137 118;
+    --overlay: 10 9 8;
 
-    --state-primary: 159 192 230;
-    --state-primary-soft: 23 39 60;
-    --state-primary-border: 51 80 111;
+    --state-primary: 233 180 101; /* brass: links, active nav, avatars */
+    --state-primary-soft: 43 36 24;
+    --state-primary-border: 94 74 44;
     --state-danger: 253 162 155;
-    --state-danger-soft: 42 21 18;
-    --state-danger-border: 107 42 32;
-    --state-success: 108 233 166;
-    --state-success-soft: 13 42 29;
-    --state-success-border: 44 106 72;
-    --state-warning: 254 200 75;
-    --state-warning-soft: 43 31 8;
-    --state-warning-border: 120 84 20;
+    --state-danger-soft: 47 24 21;
+    --state-danger-border: 111 43 35;
+    --state-success: 134 227 168;
+    --state-success-soft: 21 39 29;
+    --state-success-border: 47 107 72;
+    --state-warning: 247 154 74; /* orange, kept distinct from brass */
+    --state-warning-soft: 46 31 17;
+    --state-warning-border: 122 71 32;
 
     color-scheme: dark;
   }
@@ -103,8 +107,8 @@
   }
 
   .dark ::selection {
-    background-color: rgb(147 180 218 / 0.35);
-    color: #eef4fb;
+    background-color: rgb(233 180 101 / 0.3);
+    color: #faf3e4;
   }
 
   /* Visible, consistent keyboard focus */
@@ -208,5 +212,24 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+/* --------------------------------------------------------------------
+ * Theme cross-dissolve.
+ * While <html> carries .theme-fade, every surface, border and piece of
+ * text eases to its new value instead of snapping. Kept outside the
+ * cascade layers so it can briefly outrank component transitions, and
+ * scoped to no-preference so reduced-motion users get an instant swap.
+ * -------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-fade,
+  html.theme-fade *,
+  html.theme-fade *::before,
+  html.theme-fade *::after {
+    transition-property: background-color, border-color, color, fill, stroke,
+      box-shadow;
+    transition-duration: 320ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 }

@@ -41,7 +41,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               "h-10 w-full rounded-md border border-line-strong bg-field px-3 text-sm text-fg shadow-xs",
               "placeholder:text-fg-faint transition-colors duration-150",
               "hover:border-line-strong",
-              "focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+              "focus:border-state-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-state-primary/40",
               "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle",
               leftIcon && "pl-10",
               error &&

@@ -245,7 +245,7 @@ function DemoDrawer({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search by role, department or email"
-              className="h-10 w-full rounded-md border border-line-strong bg-surface-raised pl-9 pr-3 text-sm text-fg shadow-xs placeholder:text-fg-faint focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+              className="h-10 w-full rounded-md border border-line-strong bg-field pl-9 pr-3 text-sm text-fg shadow-xs placeholder:text-fg-faint focus:border-state-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-state-primary/40"
             />
           </div>
         </div>
@@ -374,7 +374,7 @@ export function DemoAccess({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white dark:bg-accent-300 dark:text-[#191307]">
             <KeyRound className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
@@ -416,7 +416,7 @@ export function DemoAccess({
               className={cn(
                 "min-h-[28px] rounded-full border px-2.5 py-1 text-2xs font-semibold transition-colors",
                 isActive
-                  ? "border-primary-700 bg-primary-700 text-white"
+                  ? "border-primary-700 bg-primary-700 text-white dark:border-accent-300 dark:bg-accent-300 dark:text-[#191307]"
                   : "border-line-strong bg-surface-raised text-fg-muted hover:border-state-primary-border hover:text-state-primary"
               )}
             >
@@ -424,7 +424,7 @@ export function DemoAccess({
               <span
                 className={cn(
                   "ml-1",
-                  isActive ? "text-primary-200" : "text-fg-faint"
+                  isActive ? "text-primary-200 dark:text-[#191307]/70" : "text-fg-faint"
                 )}
               >
                 {groupCount}
@@ -469,19 +469,36 @@ export function DemoAccess({
           </div>
 
           <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              {filteredAccounts.map((account, index) => (
-                <span
-                  key={account.email}
-                  className={cn(
-                    "h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none",
-                    index === activeIndex
-                      ? "w-5 bg-primary-700"
-                      : "w-1.5 bg-line-strong"
-                  )}
-                />
-              ))}
-            </div>
+            {filteredAccounts.length <= 10 ? (
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                {filteredAccounts.map((account, index) => (
+                  <span
+                    key={account.email}
+                    className={cn(
+                      "h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none",
+                      index === activeIndex
+                        ? "w-5 bg-primary-700 dark:bg-accent-300"
+                        : "w-1.5 bg-line-strong"
+                    )}
+                  />
+                ))}
+              </div>
+            ) : (
+              /* Too many slides for a dot strip — use a progress rail instead. */
+              <div className="flex min-w-0 flex-1 items-center gap-2" aria-hidden="true">
+                <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-line-strong/60">
+                  <div
+                    className="h-full rounded-full bg-primary-700 transition-[width] duration-300 ease-out-soft motion-reduce:transition-none dark:bg-accent-300"
+                    style={{
+                      width: `${((activeIndex + 1) / filteredAccounts.length) * 100}%`,
+                    }}
+                  />
+                </div>
+                <span className="shrink-0 font-mono text-2xs tabular-nums text-fg-faint">
+                  {activeIndex + 1}/{filteredAccounts.length}
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center gap-1">
               <button

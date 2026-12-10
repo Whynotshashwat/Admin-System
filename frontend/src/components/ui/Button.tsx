@@ -13,7 +13,7 @@ function buttonBase() {
   return [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium",
     "transition-colors duration-150 ease-out-soft",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
     "disabled:pointer-events-none disabled:opacity-60",
   ].join(" ");
 }
@@ -32,7 +32,7 @@ function variantStyles(variant: ButtonProps["variant"]) {
       return "bg-transparent text-state-primary underline-offset-4 hover:underline";
     case "default":
     default:
-      return "bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:bg-primary-900 dark:bg-primary-500 dark:text-primary-950 dark:hover:bg-primary-400 dark:hover:text-primary-950 dark:active:bg-primary-600 dark:active:text-white";
+      return "bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:bg-primary-900 dark:bg-accent-300 dark:text-[#191307] dark:shadow-[0_1px_0_rgba(255,255,255,0.14),0_10px_24px_-10px_rgba(235,193,85,0.55)] dark:hover:bg-accent-200 dark:hover:text-[#191307] dark:active:bg-accent-400 dark:active:text-[#191307]";
   }
 }
 

@@ -121,12 +121,12 @@ export const Sidebar = ({
           )}
         >
           {/* Brand mark — always visible on mobile */}
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white dark:bg-primary-600 md:hidden">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white dark:bg-accent-300 dark:text-[#191307] md:hidden">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </span>
           {/* Desktop brand mark + wordmark (expanded only) */}
           {!collapsed && (
-            <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white dark:bg-primary-600 md:flex">
+            <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-900 text-white dark:bg-accent-300 dark:text-[#191307] md:flex">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
           )}
@@ -138,7 +138,7 @@ export const Sidebar = ({
           <button
             onClick={onToggle}
             className={cn(
-              "hidden rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:inline-flex",
+              "hidden rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary md:inline-flex",
               !collapsed && "ml-auto"
             )}
             aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
@@ -147,7 +147,7 @@ export const Sidebar = ({
           </button>
           <button
             onClick={onClose}
-            className="ml-auto rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:hidden"
+            className="ml-auto rounded-md p-1.5 text-fg-faint transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary md:hidden"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" />
@@ -250,7 +250,7 @@ export const Topbar = ({ onOpenMobile }: { onOpenMobile: () => void }) => {
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface-raised/90 px-4 backdrop-blur sm:px-6">
       <button
         onClick={onOpenMobile}
-        className="rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:hidden"
+        className="rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-primary md:hidden"
         aria-label="Open navigation"
       >
         <ChevronRight className="h-5 w-5" />

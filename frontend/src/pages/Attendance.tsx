@@ -477,7 +477,7 @@ export const Attendance = () => {
                           [student.id]: e.target.value,
                         })
                       }
-                      className="h-8 rounded-md border border-line-strong bg-surface-raised px-2 text-xs text-fg shadow-xs focus:border-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                      className="h-8 rounded-md border border-line-strong bg-field px-2 text-xs text-fg shadow-xs focus:border-state-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-state-primary/40"
                     >
                       {ATTENDANCE_STATUSES.map((status) => (
                         <option key={status} value={status}>

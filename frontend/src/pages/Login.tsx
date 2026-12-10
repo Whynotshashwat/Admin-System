@@ -45,17 +45,17 @@ export const Login = () => {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* Brand panel */}
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white dark:bg-primary-950 lg:flex">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary-900 p-12 text-white dark:bg-[linear-gradient(165deg,#211c15_0%,#141210_55%,#0d0c0b_100%)] dark:ring-1 dark:ring-inset dark:ring-white/5 lg:flex">
         {/* Ambient light — depth without gradients on the content itself */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full bg-accent-500/10 blur-3xl"
+          className="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full bg-accent-500/10 blur-3xl dark:bg-accent-400/20"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-40 -left-28 h-[30rem] w-[30rem] rounded-full bg-primary-400/20 blur-3xl"
+          className="pointer-events-none absolute -bottom-40 -left-28 h-[30rem] w-[30rem] rounded-full bg-primary-400/20 blur-3xl dark:bg-accent-600/15"
         />
 
         <div className="relative z-10 flex h-full flex-col justify-between">
@@ -75,14 +75,14 @@ export const Login = () => {
             <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white">
               One system for the whole campus.
             </h1>
-            <p className="mt-4 text-base leading-relaxed text-primary-100">
+            <p className="mt-4 text-base leading-relaxed text-white/85">
               A single, role-aware workspace for academics, attendance,
               examinations, finance, library and placement.
             </p>
 
             <ul className="mt-8 space-y-3">
               {CAPABILITIES.map((capability) => (
-                <li key={capability} className="flex items-start gap-3 text-sm text-primary-100">
+                <li key={capability} className="flex items-start gap-3 text-sm text-white/85">
                   <CheckCircle2
                     className="mt-0.5 h-4 w-4 shrink-0 text-accent-400"
                     aria-hidden="true"
@@ -93,20 +93,20 @@ export const Login = () => {
             </ul>
           </div>
 
-          <p className="text-xs text-primary-200/80">
+          <p className="text-xs text-white/60">
             Authorised users only · Access is role-based
           </p>
         </div>
       </section>
 
       {/* Sign-in form */}
-      <section className="relative flex items-center justify-center px-4 py-12 sm:px-8">
+      <section className="relative flex min-w-0 items-center justify-center px-4 py-12 sm:px-8">
         <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
           <ThemeToggle />
         </div>
-        <div className="w-full max-w-md">
+        <div className="w-full min-w-0 max-w-md">
           <div className="mb-8 flex items-center gap-2 lg:hidden">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-900 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-900 text-white dark:bg-accent-300 dark:text-[#191307]">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="font-display text-lg font-semibold tracking-tight text-fg">
