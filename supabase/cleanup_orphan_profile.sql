@@ -1,20 +1,23 @@
 -- ============================================================
--- ONE-OFF CLEANUP — orphaned legacy account
+-- ONE-OFF CLEANUP — duplicate legacy system admin
 --
--- This profile was created for a stale demo identity. It has a
--- matching auth.users account and two admin_actions audit rows,
--- so the normal app delete is blocked by the audit FK.
+-- Confirmed target:
+--   profile: fdbfa10a-3698-486a-b98e-4c3704a52fe1
+--            legacy.fdbfa10a-3698-486a-b98e-4c3704a52fe1@college.edu
+--   auth:    demo.admin@college.edu
 --
--- Safety rules in this script:
---   1. the profile must still be a generated `legacy.*` profile,
---   2. the auth email must exactly match the profile email,
---   3. the audit rows are preserved (target cleared, UUID kept
---      in the reason),
---   4. the auth user is deleted, which cascades to public.users,
---   5. the script prints a verification SELECT afterwards.
+-- The profile was renamed to a legacy placeholder during an earlier
+-- cleanup, but the Supabase Auth account was never removed. This
+-- script removes both, after verifying:
+--   1. the profile is still the legacy placeholder,
+--   2. the profile is a system_admin,
+--   3. the Auth email is exactly demo.admin@college.edu,
+--   4. at least two other active system admins remain,
+--   5. the two admin_actions audit rows are preserved.
 --
--- It is safe to re-run: if the profile is already gone it only
--- raises a notice. It refuses to touch a real, non-legacy email.
+-- IRREVERSIBLE: this deletes the Auth login. Run only with owner
+-- approval. Safe to re-run: if the account is gone it only raises
+-- a notice.
 -- ============================================================
 
 begin;
@@ -22,12 +25,15 @@ begin;
 do $$
 declare
   v_account uuid := 'fdbfa10a-3698-486a-b98e-4c3704a52fe1';
+  v_expected_auth_email constant text := 'demo.admin@college.edu';
   v_profile_email text;
-  v_has_auth boolean := false;
+  v_profile_role text;
   v_auth_email text;
-  v_last_sign_in timestamptz;
+  v_auth_last_sign_in timestamptz;
+  v_other_admins int;
 begin
-  select email into v_profile_email
+  select email, role
+  into v_profile_email, v_profile_role
   from public.users
   where id = v_account;
 
@@ -38,40 +44,60 @@ begin
 
   if v_profile_email not like 'legacy.%@college.edu' then
     raise exception
-      'Refusing to delete %: it is not a generated legacy profile (%).',
+      'Refusing: % is not the expected legacy profile (%).',
       v_account, v_profile_email;
   end if;
 
-  select true, email, last_sign_in_at
-  into v_has_auth, v_auth_email, v_last_sign_in
+  if v_profile_role <> 'system_admin' then
+    raise exception
+      'Refusing: % has role %, expected system_admin.',
+      v_account, v_profile_role;
+  end if;
+
+  select email, last_sign_in_at
+  into v_auth_email, v_auth_last_sign_in
   from auth.users
   where id = v_account;
 
-  v_has_auth := coalesce(v_has_auth, false);
-
-  if v_has_auth and v_auth_email is null then
+  if v_auth_email is null then
     raise exception
-      'Refusing to delete %: the auth account has no email. Confirm manually before deleting.',
+      'Refusing: no auth.users row found for %. Check manually before deleting the profile.',
       v_account;
   end if;
 
-  if v_has_auth and v_auth_email <> v_profile_email then
+  if v_auth_email <> v_expected_auth_email then
     raise exception
-      'Refusing to delete %: auth email (%) does not match profile email (%). Confirm manually before deleting.',
-      v_account, v_auth_email, v_profile_email;
+      'Refusing: auth email is %, expected %.',
+      v_auth_email, v_expected_auth_email;
   end if;
 
-  raise notice 'Removing legacy account % (auth email %, last sign-in %).',
+  select count(*)
+  into v_other_admins
+  from public.users
+  where role = 'system_admin'
+    and is_active = true
+    and status = 'active'
+    and id <> v_account;
+
+  if v_other_admins < 2 then
+    raise exception
+      'Refusing: only % other active system admin(s) remain; need at least 2.',
+      v_other_admins;
+  end if;
+
+  raise notice
+    'Deleting auth login % (last sign-in %) and legacy profile %. Other active system admins: %.',
+    v_auth_email,
+    coalesce(v_auth_last_sign_in::text, 'never'),
     v_account,
-    case when v_has_auth then v_auth_email else 'none' end,
-    coalesce(v_last_sign_in::text, 'never');
+    v_other_admins;
 
   -- Preserve the audit trail without the foreign-key link.
   update public.admin_actions
   set reason = concat_ws(
         ' ',
         reason,
-        '[purged legacy account ' || v_account || ']'
+        '[deleted duplicate admin ' || v_account || ']'
       ),
       target_user_id = null
   where target_user_id = v_account;
@@ -80,18 +106,18 @@ begin
   set reason = concat_ws(
         ' ',
         reason,
-        '[purged legacy account ' || v_account || ']'
+        '[deleted duplicate admin ' || v_account || ']'
       ),
       admin_id = null
   where admin_id = v_account;
 
-  -- Deleting the auth user cascades to public.users (id FK ON DELETE CASCADE).
+  -- public.users.id references auth.users(id) on delete cascade.
   delete from auth.users where id = v_account;
 
   -- Safety net if the cascade is ever changed.
   delete from public.users where id = v_account;
 
-  raise notice 'Removed legacy account % (%).', v_account, v_profile_email;
+  raise notice 'Deleted duplicate admin % (%).', v_account, v_auth_email;
 end
 $$;
 
