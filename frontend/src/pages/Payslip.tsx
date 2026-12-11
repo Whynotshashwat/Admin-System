@@ -307,10 +307,10 @@ export const Payslip = () => {
       )}
 
       {row.proof_path && (
-        <div className="mt-4">
+        <div className="no-print mt-4">
           <Button
             variant="outline"
-            className="border-slate-400 text-slate-800 hover:bg-slate-100"
+            className="!border-slate-400 !bg-white !text-slate-800 hover:!bg-slate-100"
             onClick={async () => {
               setProofError(null);
               try {
